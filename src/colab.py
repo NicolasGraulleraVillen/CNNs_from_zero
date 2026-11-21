@@ -17,7 +17,7 @@ import shutil
 import subprocess
 
 REPO_DIR = "/content/repo"
-ZIP_DRIVE = "/content/drive/MyDrive/cards.zip"
+ZIP_DRIVE = "/content/drive/MyDrive/CNNs/cards.zip"
 DATA_DIR = "/content/data"
 
 GIT_NAME = "Nicolás Graullera"

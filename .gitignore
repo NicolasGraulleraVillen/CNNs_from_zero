@@ -1,0 +1,12 @@
+data/
+checkpoints/
+.ipynb_checkpoints/
+venv/
+__pycache__/
+
+# Salidas de quarto render (fuentes y _freeze/ se versionan)
+memoria/*.pdf
+memoria/*.tex
+memoria/*_files/
+memoria/*.log
+memoria/*.aux

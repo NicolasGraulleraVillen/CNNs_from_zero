@@ -1,0 +1,15 @@
+project:
+  title: "CNNs from zero"
+  type: default
+
+lang: es
+number-sections: true
+bibliography: referencias.bib
+
+format:
+  pdf:
+    toc: true
+    documentclass: article
+
+execute:
+  freeze: auto

@@ -22,46 +22,109 @@ Se trabajarán tres tipos de clasificaciones: binaria, multiclase y multietiquet
 
 ## Dataset de partida {#sec-dataset}
 
-El dataset de partida contiene fotos de cartas de una baraja inglesa. 52 cartas divididas en 4 palos: corazones, diamantes, tréboles y picas y el joker. 
+::: {.callout-note}
+## Código
+Los datos de las tablas y las figuras de esta sección se generan en
+`notebooks/00_eda_dataset.ipynb`, que guarda los resultados en
+`results/eda_dataset_original/`.
+:::
+
+\vspace{1em}
+
+El dataset de partida está formado por fotos de cartas de una baraja inglesa. 
 
 ```{python}
-#| label: tbl-distribucion-clases
-#| tbl-cap: "Número de imágenes por clase y partición en el dataset original."
+#| label: tbl-resumen-particiones
+#| tbl-cap: "Número de imágenes por partición y por clase en el dataset original (53 clases)."
 #| echo: false
 import pandas as pd
 from IPython.display import Markdown
 
-df = pd.read_csv("../results/eda_dataset_original/distribucion_clases_dataset_original.csv")
-df = df.drop(columns="etiqueta")    
+dist = pd.read_csv("../results/eda_dataset_original/distribucion_clases_dataset_original.csv")
 
-#Añadimos una fila con el número de imágenes por partición
-df.loc[len(df)] = ["Total", df["train"].sum(), df["valid"].sum(), df["test"].sum(), df["total"].sum()]
+filas = []
+for split in ["train", "valid", "test"]:
+    filas.append({
+        "Partición": split,
+        "Total": dist[split].sum(),
+        "Mínimo por clase": dist[split].min(),
+        "Máximo por clase": dist[split].max(),
+        "Media por clase": dist[split].mean(),
+        "% del dataset": 100 * dist[split].sum() / dist["total"].sum(),
+    })
 
-df = df.rename(columns={"clase": "Clase", "train": "Entrenamiento",
-                        "valid": "Validación", "test": "Test", "total": "Total"})
+resumen = pd.DataFrame(filas)
 
-Markdown(df.to_markdown(index=False))
+clases_max = ", ".join(dist.loc[dist["train"] == dist["train"].max(), "clase"])
+clases_min = ", ".join(dist.loc[dist["train"] == dist["train"].min(), "clase"])
+
+Markdown(resumen.to_markdown(index=False, floatfmt=".2f"))
 ```
-
-### Formato de las imágenes
 
 ```{python}
-#| label: tbl-formato-imagenes
-#| tbl-cap: "Tamaño, modo de color y formato de las imágenes."
+#| label: fig-barras-train
+#| fig-cap: "Número de imágenes de entrenamiento por clase en el dataset original."
+#| fig-pos: "H"
 #| echo: false
-df = pd.read_csv("../results/eda_dataset_original/formato_imagenes.csv")
+import matplotlib.pyplot as plt
 
-res = df[["ancho", "alto", "modo", "formato"]].value_counts().reset_index(name="Imágenes")
+VALOR = {"ace": "A", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+         "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+         "jack": "J", "queen": "Q", "king": "K"}
+PALO = {"clubs": "♣", "spades": "♠", "diamonds": "♦", "hearts": "♥"}
 
-Markdown(res.to_markdown(index=False))
+def nombre_clase(clase):
+    if clase == "joker":
+        return "Jk"
+    valor, palo = clase.split(" of ")
+    return VALOR[valor] + PALO[palo]
+
+def orden(clase):
+    if clase == "joker":
+        return 52                                    
+    valor, palo = clase.split(" of ")
+    return list(PALO).index(palo) * 13 + list(VALOR).index(valor)
+
+dist_ord = dist.sort_values("clase", key=lambda s: s.map(orden))
+
+fig, ax = plt.subplots(figsize=(20, 5))
+
+ax.bar(dist_ord["clase"].map(nombre_clase), dist_ord["train"])
+ax.axhline(dist["train"].mean(), color="black", linestyle="--",label=f"Media: {dist['train'].mean():.1f}")
+
+ax.tick_params(axis="x", rotation=90, labelsize=15)
+ax.set_ylabel("Imágenes en train")
+ax.legend()
+
+plt.show()
 ```
 
-Todas las imágenes son $224\times 224$, RGB y formato JPEG. 
+Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Las métricas de validación serán ruidosas (un único error en la clase afectará a la métrica de la clase en $20$ puntos porcentuales) y habrá que tenerlo en cuenta a la hora de comparar modelos. 
+
+En entrenamiento, el número de imágenes por clase es relativamente equilibrado. La clase con menos imágenes es *`{python} clases_min`* (`{python} int(dist["train"].min())`) y la que más *`{python} clases_max`* (`{python} int(dist["train"].max())`). Sin embargo, en posibles reorganizaciones del dataset (clasificar por palos, clasificar por números), la clase *joker* estará desbalanceada. Dependiendo de la métrica, esto hará que un error en esta clase afecte mucho más o mucho menos al resultado final, y también hay que tenerlo en cuenta. 
+
+
+Todas las imágenes tienen un tamaño $224\times 224$, con modo RGB y formato JPEG. 
 
 ### Muestras
 
-![Muestra aleatoria de cada clase en train (semilla 42).](../results/eda_dataset_original/muestra_train_s42.png){#fig-muestra-train}
-![Muestra aleatoria de Jokers en train (semilla 42).](../results/eda_dataset_original/jokers_train_s42.png){#fig-jokers-train}
+![Muestra aleatoria estratificada de cada clase en train (semilla 43).](../results/eda_dataset_original/muestra_trains_s43.png){#fig-muestra-train fig-pos="H" height=85%}
+
+En la @fig-muestra-train se muestra una imagen aleatoria de cada clase. Se observa lo siguiente: 
+
+- **El color no es fiable**: No todas las cartas mantienen los colores clásicos (rojo/negro dependiendo del palo, fondo blanco). Se puede observar en la muestra de *five of hearts* o *ace of spades*.
+- **Marcas de agua**: Existen imágenes en el dataset con marca de agua. Se puede observar en la muestra de *ace of diamonds* o *six of diamonds*.
+- **Variedad de dibujos**: Existen cartas tanto con dibujos que ocupan toda la carta (*eight of clubs*, *ten of hearts*), como con dibujos diferentes a lo habitual (*eight of hearts*).
+- **Baja calidad**: Hay imágenes borrosas o pixeladas, como se puede observar en la muestra de *three of clubs* o *queen of clubs*. 
+- **Rotación**: Los símbolos no simétricos de la mitad inferior aparecen rotados 180 grados en la mayoría de las cartas.  
+
+Las únicas características que son constantes son la **figura** del palo y el **número/letra** de la carta.
+
+Con una sola imagen por clase no se puede valorar bien el *joker*, que es la clase más heterogénea, así que en la @fig-jokers-train se analiza una muestra mayor.
+
+![Muestra aleatoria de jokers en train (semilla 43).](../results/eda_dataset_original/jokers_train_s43.png){#fig-jokers-train fig-pos="H"}
+
+Los dibujos varían mucho, aunque casi todos representan la misma idea (un bufón). Algunos incluyen los símbolos de los cuatro palos, lo que puede dificultar la clasificación según la tarea. Lo único común a todos es la palabra *joker*, con tipografías distintas.
 
 
 <!--

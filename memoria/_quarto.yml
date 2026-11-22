@@ -10,6 +10,12 @@ format:
   pdf:
     toc: true
     documentclass: article
+    papersize: a4
+    geometry:
+      - top=25mm
+      - bottom=25mm
+      - left=25mm
+      - right=25mm
 
 editor:
   render-on-save: true

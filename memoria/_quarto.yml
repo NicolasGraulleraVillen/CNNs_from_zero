@@ -11,5 +11,8 @@ format:
     toc: true
     documentclass: article
 
+editor:
+  render-on-save: true
+
 execute:
   freeze: auto

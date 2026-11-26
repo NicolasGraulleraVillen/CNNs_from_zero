@@ -14,7 +14,7 @@ abstract: |
 
 El objetivo de la práctica es entrenar una *CNN* y alcanzar el F1-score más alto posible. 
 
-Se trabajarán tres tipos de clasificaciones: binaria, multiclase y multietiqueta. 
+Se trabajará un tipo de clasificación: multi-etiqueta. 
 
 <!-- Objetivo de la práctica, las tres categorías en las que participáis y estructura del documento. -->
 
@@ -99,16 +99,16 @@ ax.legend()
 plt.show()
 ```
 
-Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Las métricas de validación serán ruidosas (un único error en la clase afectará a la métrica de la clase en $20$ puntos porcentuales) y habrá que tenerlo en cuenta a la hora de comparar modelos. 
+Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Las métricas de validación pueden ser ruidosas (un único error en la clase afectará a la métrica de la clase en $20$ puntos porcentuales) y habrá que tenerlo en cuenta a la hora de comparar modelos. 
 
 En entrenamiento, el número de imágenes por clase es relativamente equilibrado. La clase con menos imágenes es *`{python} clases_min`* (`{python} int(dist["train"].min())`) y la que más *`{python} clases_max`* (`{python} int(dist["train"].max())`). Sin embargo, en posibles reorganizaciones del dataset (clasificar por palos, clasificar por números), la clase *joker* estará desbalanceada. Dependiendo de la métrica, esto hará que un error en esta clase afecte mucho más o mucho menos al resultado final, y también hay que tenerlo en cuenta. 
 
 
 Todas las imágenes tienen un tamaño $224\times 224$, con modo RGB y formato JPEG. 
 
-### Muestras
+### Muestras {#sec-dataset-muestras}
 
-![Muestra aleatoria estratificada de cada clase en train (semilla 43).](../results/eda_dataset_original/muestra_trains_s43.png){#fig-muestra-train fig-pos="H" height=85%}
+![Muestra aleatoria estratificada de cada clase en train (semilla 43).](../results/eda_dataset_original/muestra_trains_s43.png){#fig-muestra-train fig-pos="H" height=75%}
 
 En la @fig-muestra-train se muestra una imagen aleatoria de cada clase. Se observa lo siguiente: 
 
@@ -122,57 +122,51 @@ Las únicas características que son constantes son la **figura** del palo y el 
 
 Con una sola imagen por clase no se puede valorar bien el *joker*, que es la clase más heterogénea, así que en la @fig-jokers-train se analiza una muestra mayor.
 
-![Muestra aleatoria de jokers en train (semilla 43).](../results/eda_dataset_original/jokers_train_s43.png){#fig-jokers-train fig-pos="H"}
+![Muestra aleatoria de jokers en train (semilla 43).](../results/eda_dataset_original/jokers_train_s43.png){#fig-jokers-train fig-pos="H" width=85%}
 
 Los dibujos varían mucho, aunque casi todos representan la misma idea (un bufón). Algunos incluyen los símbolos de los cuatro palos, lo que puede dificultar la clasificación según la tarea. Lo único común a todos es la palabra *joker*, con tipografías distintas.
 
+### Problemas detectados
 
-<!--
-- Origen, número de clases, particiones y nº de imágenes por partición (tabla).
-- Tamaño y formato de las imágenes; variedad de diseños (figura con ejemplos).
-- Problemas detectados: duplicado con etiqueta distinta, etc.
--->
+Al comparar las imágenes se encontraron dos imágenes duplicadas (@fig-duplicado):
 
-## Clasificación multiclase: palo {#sec-tem-multiclase}
+![Imágenes duplicadas.](../results/eda_dataset_original/duplicados.png){#fig-duplicado fig-pos="H" width=30%}
+
+- *three of diamonds* (079 y 080): Son la misma imagen con la misma etiqueta. Por las restricciones de la práctica de no eliminar fotos del dataset, y debido a que el efecto es despreciable sobre 7619 imágenes, se mantendrán ambas fotos. 
+- *four of clubs/127* y *four of spades/120*: En este caso, la carta 4 de picas (*four of spades*) esta duplicada con distintas etiquetas. Se corregirá la etiqueta y se reorganizará la carta a su ruta correcta. 
+
+
+{{< pagebreak >}}
+
+
+
+
+
+
+
+## Clasificación multietiqueta: valor y palo {#sec-tem-multietiqueta}
 
 <!--
 1a. ¿Qué clasificáis y por qué?
 1b. Tipo de clasificación y por qué (5 clases, joker incluido).
 1c. Modificaciones al dataset: cómo y por qué se reorganizó; distribución resultante (figura); qué se entrega.
+1d. Cómo se construye el vector de etiquetas a partir de las carpetas.
 -->
-
-## Clasificación binaria: figura sí/no {#sec-tem-binaria}
-
-<!-- 1a, 1b, 1c igual que arriba. Definición exacta de "positivo". Desbalanceo resultante. -->
-
-## Clasificación multietiqueta: valor y palo {#sec-tem-multietiqueta}
-
-<!-- 1a, 1b, 1c. Cómo se construye el vector de etiquetas a partir de las carpetas. -->
 
 ## Métrica de evaluación y líneas base {#sec-metrica}
 
 <!--
-- Qué F1 se usa en cada categoría (binario, micro, ...) y por qué; criterio de desempate (FPR/FNR).
+- Qué F1 se usa (binario, micro, ...) y por qué; criterio de desempate (FPR/FNR).
 - Líneas base calculadas en validación (tabla).
 -->
 
 # Decisiones de arquitectura {#sec-arquitectura}
-
-## Multiclase {#sec-arq-multiclase}
 
 <!--
 2a. Nº de capas y por qué: tabla capa / forma de salida / nº parámetros / campo receptivo.
 2b. Modificaciones respecto al modelo base y por qué (cada una con su evidencia en @sec-resultados).
 2c. Justificación de la función de pérdida, el optimizador y las métricas.
 -->
-
-## Binaria {#sec-arq-binaria}
-
-<!-- 2a, 2b, 2c. Qué cambia respecto a la multiclase (salida, pérdida, umbral). -->
-
-## Multietiqueta {#sec-arq-multietiqueta}
-
-<!-- 2a, 2b, 2c. Qué cambia (salida, pérdida, umbrales por etiqueta). -->
 
 # Metodología y resultados {#sec-resultados}
 
@@ -184,36 +178,12 @@ Los dibujos varían mucho, aunque casi todos representan la misma idea (un bufó
 - Reproducibilidad: semillas, nº de repeticiones, entorno (Colab, GPU, versiones).
 -->
 
-## Multiclase {#sec-res-multiclase}
+## Multietiqueta {#sec-res-multietiqueta}
 
 <!--
 3a. Hiperparámetros y cómo se eligieron (tabla de experimentos en validación).
 3b. Métricas finales en test (tabla; media ± desviación si hay varias semillas).
 3c. Gráficas: curvas de entrenamiento/validación, matriz de confusión, análisis de errores.
-Ejemplo de referencia cruzada: "como muestra @fig-curvas-multiclase".
+Ejemplo de referencia cruzada: "como muestra @fig-curvas-multietiqueta".
 -->
-
-## Binaria {#sec-res-binaria}
-
-<!-- 3a, 3b, 3c. Añadid la elección del umbral en validación y FPR/FNR. -->
-
-## Multietiqueta {#sec-res-multietiqueta}
-
-<!-- 3a, 3b, 3c. -->
-
-# Conclusiones
-
-<!-- Qué funcionó, qué no, limitaciones y qué haríais con más tiempo. -->
-
-# Fuentes y herramientas {.unnumbered}
-
-<!--
-- Código o información de terceros que hayáis usado, con su fuente (el enunciado lo pide).
-- Uso de herramientas de IA, si lo hubo, y para qué.
--->
-
-# Referencias {.unnumbered}
-
-::: {#refs}
-:::
-
+a, 3b, 3c. -->

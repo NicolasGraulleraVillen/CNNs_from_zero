@@ -8,6 +8,46 @@ abstract: |
   <!-- 4-6 líneas al final del trabajo: qué clasificáis, qué modelos y qué resultados en test. -->
 ---
 
+```{python}
+#| include: false
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import Markdown
+
+VALOR = {"ace": "A", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+         "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+         "jack": "J", "queen": "Q", "king": "K"}
+PALO = {"clubs": "♣", "spades": "♠", "diamonds": "♦", "hearts": "♥"}   # parejas que se confunden, juntas
+COLOR = {"clubs": "#252525", "spades": "#252525",
+         "diamonds": "#d94848", "hearts": "#d94848", "joker": "#c9a227"}
+
+def palo_de(clase):
+    """'four of spades' → 'spades'; 'joker' → 'joker'."""
+    return "joker" if clase == "joker" else clase.split(" of ")[1]
+
+def nombre_corto(clase):
+    """'four of spades' → '4♠'; 'joker' → 'Jk'."""
+    if clase == "joker":
+        return "Jk"
+    valor, palo = clase.split(" of ")
+    return VALOR[valor] + PALO[palo]
+
+def orden_baraja(clase):
+    """Posición en la baraja: ♣ A–K, ♠ A–K, ♦ A–K, ♥ A–K y el joker al final."""
+    if clase == "joker":
+        return 52
+    valor, palo = clase.split(" of ")
+    return list(PALO).index(palo) * 13 + list(VALOR).index(valor)
+
+def estilo_barras(ax, xlabel, ylabel="Número de imágenes"):
+    """Estilo común de los gráficos de barras de la memoria."""
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.grid(axis="y", linestyle="--", alpha=0.3)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+```
+
 {{< pagebreak >}}
 
 # Introducción
@@ -15,8 +55,6 @@ abstract: |
 El objetivo de la práctica es entrenar una *CNN* y alcanzar el F1-score más alto posible. 
 
 Se trabajará un tipo de clasificación: multi-etiqueta. 
-
-<!-- Objetivo de la práctica, las tres categorías en las que participáis y estructura del documento. -->
 
 # Temática y características de la clasificación {#sec-tematica}
 
@@ -66,38 +104,26 @@ Markdown(resumen.to_markdown(index=False, floatfmt=".2f"))
 #| fig-cap: "Número de imágenes de entrenamiento por clase en el dataset original."
 #| fig-pos: "H"
 #| echo: false
-import matplotlib.pyplot as plt
+dist_ord = dist.sort_values("clase", key=lambda s: s.map(orden_baraja))
+media = dist["train"].mean()
 
-VALOR = {"ace": "A", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
-         "seven": "7", "eight": "8", "nine": "9", "ten": "10",
-         "jack": "J", "queen": "Q", "king": "K"}
-PALO = {"clubs": "♣", "spades": "♠", "diamonds": "♦", "hearts": "♥"}
+fig, ax = plt.subplots(figsize=(10, 3.5))
+ax.bar(dist_ord["clase"].map(nombre_corto), dist_ord["train"],
+       color=dist_ord["clase"].map(palo_de).map(COLOR), width=0.8)
+ax.axhline(media, color="#64748b", linestyle="--", linewidth=1.2, label=f"Media: {media:.1f}")
 
-def nombre_clase(clase):
-    if clase == "joker":
-        return "Jk"
-    valor, palo = clase.split(" of ")
-    return VALOR[valor] + PALO[palo]
+ax.tick_params(axis="x", rotation=90, labelsize=8)
+for tick, clase in zip(ax.get_xticklabels(), dist_ord["clase"]):
+    tick.set_color(COLOR[palo_de(clase)])
 
-def orden(clase):
-    if clase == "joker":
-        return 52                                    
-    valor, palo = clase.split(" of ")
-    return list(PALO).index(palo) * 13 + list(VALOR).index(valor)
-
-dist_ord = dist.sort_values("clase", key=lambda s: s.map(orden))
-
-fig, ax = plt.subplots(figsize=(20, 5))
-
-ax.bar(dist_ord["clase"].map(nombre_clase), dist_ord["train"])
-ax.axhline(dist["train"].mean(), color="black", linestyle="--",label=f"Media: {dist['train'].mean():.1f}")
-
-ax.tick_params(axis="x", rotation=90, labelsize=15)
-ax.set_ylabel("Imágenes en train")
-ax.legend()
-
+estilo_barras(ax, xlabel="Clase")
+ax.legend(frameon=False, loc="upper right")
+ax.margins(y=0.12)
+plt.tight_layout()
 plt.show()
 ```
+
+
 
 Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Las métricas de validación pueden ser ruidosas (un único error en la clase afectará a la métrica de la clase en $20$ puntos porcentuales) y habrá que tenerlo en cuenta a la hora de comparar modelos. 
 
@@ -133,33 +159,212 @@ Al comparar las imágenes se encontraron dos imágenes duplicadas (@fig-duplicad
 ![Imágenes duplicadas.](../results/eda_dataset_original/duplicados.png){#fig-duplicado fig-pos="H" width=30%}
 
 - *three of diamonds* (079 y 080): Son la misma imagen con la misma etiqueta. Por las restricciones de la práctica de no eliminar fotos del dataset, y debido a que el efecto es despreciable sobre 7619 imágenes, se mantendrán ambas fotos. 
-- *four of clubs/127* y *four of spades/120*: En este caso, la carta 4 de picas (*four of spades*) esta duplicada con distintas etiquetas. Se corregirá la etiqueta y se reorganizará la carta a su ruta correcta. 
+- *four of clubs/127* y *four of spades/120*: En este caso, la carta 4 de picas (*four of spades*) esta duplicada con distintas etiquetas. Se corregirá la etiqueta a `four of spades/127_dup.jpg` y se moverá a la ruta `{DATA}/train/four of spades`. 
 
 
 {{< pagebreak >}}
 
 
-
-
-
-
-
 ## Clasificación multietiqueta: valor y palo {#sec-tem-multietiqueta}
 
-<!--
-1a. ¿Qué clasificáis y por qué?
-1b. Tipo de clasificación y por qué (5 clases, joker incluido).
-1c. Modificaciones al dataset: cómo y por qué se reorganizó; distribución resultante (figura); qué se entrega.
-1d. Cómo se construye el vector de etiquetas a partir de las carpetas.
--->
+Utilizaremos como objetivo de clasificación determinar el valor y el palo de una carta. Como hemos visto en el análisis de las muestras (@sec-dataset-muestras), son las únicas características que son constantes entre imágenes. 
+
+Para ello cada carta quedará representada por un vector $y$: 
+$$ K = 18, y \in\{0, 1\}^K$$
+
+Donde: 
+
+| Dimensiones | Tipo  | Etiquetas                                   |
+|:-------:|:------|:--------------------------------------------|
+| 0–12    | Valor | A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K      |
+| 13      | Joker | *joker*                                     |
+| 14–17   | Palo  | $\clubsuit$, $\spadesuit$, $\diamondsuit$, $\heartsuit$ |
+
+: Significado de cada dimensión del vector de etiquetas. {#tbl-codificacion}
+
+Las dimensiones de valor y palo son excluyentes: Una carta solo puede tener un valor dentro de los 13, y un palo dentro de los 4. Los jokers tienen su propia dimensión.
+
+![Ejemplo de codificación multietiqueta.](../results/eda_dataset_multietiqueta/codificacion_multietiqueta.png){#fig-codificacion-multietiqueta fig-pos="H" height=30%}
+
+### Distribución de las etiquetas {#sec-dist-multietiqueta}
+
+```{python}
+#| label: fig-barras-multietiqueta-palo-train
+#| fig-cap: "Número de imágenes de entrenamiento por palo en el dataset."
+#| fig-pos: "H"
+#| echo: false
+dist_multi = pd.read_csv("../results/eda_dataset_multietiqueta/distribucion_clases_multietiqueta.csv",
+                         index_col=0)
+palos = list(PALO)
+n_palo = dist_multi.loc[palos, "train"]
+
+fig, ax = plt.subplots(figsize=(5, 2))
+barras = ax.bar([PALO[p] for p in palos], n_palo, width=0.55, color=[COLOR[p] for p in palos])
+ax.bar_label(barras, padding=3, fontsize=9)
+
+for tick, p in zip(ax.get_xticklabels(), palos):
+    tick.set_color(COLOR[p])
+ax.tick_params(axis="x", labelsize=14)
+
+estilo_barras(ax, xlabel="Palo")
+ax.margins(y=0.15)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-barras-multietiqueta-palo-valid
+#| fig-cap: "Número de imágenes de validación por palo en el dataset."
+#| fig-pos: "H"
+#| echo: false
+dist_multi = pd.read_csv("../results/eda_dataset_multietiqueta/distribucion_clases_multietiqueta.csv",
+                         index_col=0)
+palos = list(PALO)
+n_palo = dist_multi.loc[palos, "valid"]
+
+fig, ax = plt.subplots(figsize=(5, 2))
+barras = ax.bar([PALO[p] for p in palos], n_palo, width=0.55, color=[COLOR[p] for p in palos])
+ax.bar_label(barras, padding=3, fontsize=9)
+
+for tick, p in zip(ax.get_xticklabels(), palos):
+    tick.set_color(COLOR[p])
+ax.tick_params(axis="x", labelsize=14)
+
+estilo_barras(ax, xlabel="Palo")
+ax.margins(y=0.15)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-barras-multietiqueta-valor-train
+#| fig-cap: "Número de imágenes de entrenamiento por valor en el dataset."
+#| fig-pos: "H"
+#| echo: false
+valores = list(VALOR) + ["joker"]
+n_valor = dist_multi.loc[valores, "train"]
+etiquetas = [VALOR.get(v, "Jk") for v in valores]
+colores = [COLOR["joker"] if v == "joker" else "#4a6fa5" for v in valores]
+
+fig, ax = plt.subplots(figsize=(8, 3))
+barras = ax.bar(etiquetas, n_valor, width=0.6, color=colores)
+ax.bar_label(barras, padding=3, fontsize=8)
+ax.tick_params(axis="x", labelsize=11)
+ax.get_xticklabels()[-1].set_color(COLOR["joker"])     # etiqueta "Jk" en dorado
+
+estilo_barras(ax, xlabel="Valor")
+ax.margins(y=0.15)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-barras-multietiqueta-valor-valid
+#| fig-cap: "Número de imágenes de validación por valor en el dataset."
+#| fig-pos: "H"
+#| echo: false
+valores = list(VALOR) + ["joker"]
+n_valor = dist_multi.loc[valores, "valid"]
+etiquetas = [VALOR.get(v, "Jk") for v in valores]
+colores = [COLOR["joker"] if v == "joker" else "#4a6fa5" for v in valores]
+
+fig, ax = plt.subplots(figsize=(8, 3))
+barras = ax.bar(etiquetas, n_valor, width=0.6, color=colores)
+ax.bar_label(barras, padding=3, fontsize=8)
+ax.tick_params(axis="x", labelsize=11)
+ax.get_xticklabels()[-1].set_color(COLOR["joker"])     # etiqueta "Jk" en dorado
+
+estilo_barras(ax, xlabel="Valor")
+ax.margins(y=0.15)
+plt.tight_layout()
+plt.show()
+```
+
+Podemos observar que el número de imágenes por palo (@fig-barras-multietiqueta-palo-train) es relativamente equilibrado entre sí en ambos conjuntos, lo cual también es cierto para el número de imágenes por valor. Sin embargo: 
+- Joker tiene un número muy inferior de muestras respecto al resto de etiquetas
+- También hay una diferencia significativa en el número de muestras por cada palo y por cada valor. 
+
+Esto puede ser un problema, y habrá que tratarlo posteriormente. 
 
 ## Métrica de evaluación y líneas base {#sec-metrica}
 
-<!--
-- Qué F1 se usa (binario, micro, ...) y por qué; criterio de desempate (FPR/FNR).
-- Líneas base calculadas en validación (tabla).
--->
+Para evaluar el modelo utilizaremos la métrica **F1-score**:
+$$
+\operatorname{F1_{score}} = 2\cdot \dfrac{\operatorname{Precision}\cdot\operatorname{Recall}}{\operatorname{Precision} + \operatorname{Recall}}
+$$
 
+Para clasificaciones no binarias, *sklearn* proporciona un parámetro modificable, `average`, para decidir como combinar el F1-score de las distintas clases. 
+
+### Macro, Micro y Samples {#sec-justificacion-avg-metrica}
+
+- **Macro** calcula un F1 por etiqueta y hace la media, por lo que todas las etiquetas tienen el mismo peso en el score final.
+$$
+\operatorname{F1_{macro}} = \frac{1}{K}\sum_{i=1}^{K}\operatorname{F1}_i
+$$
+- **Micro** calcula un único F1 a partir de los TP, FP Y FN de todas las etiquetas. Sea $N$ el número de muestras:
+$$
+\begin{aligned}
+\operatorname{Precision}_{\text{micro}}&= \frac{\sum_{i=1}^{N} TP_i}{\sum_{i=1}^{N} TP_i + \sum_{i=1}^{N} FP_i}\\[1em]
+\operatorname{Recall}_{\text{micro}}&= \frac{\sum_{i=1}^{N} TP_i}{\sum_{i=1}^{N} TP_i + \sum_{i=1}^{N} FN_i}\\[1em]
+\operatorname{F1}_{\text{micro}}&= 2 \cdot\frac{\operatorname{Precision}_{\text{micro}}\cdot \operatorname{Recall}_{\text{micro}}}{\operatorname{Precision}_{\text{micro}} +\operatorname{Recall}_{\text{micro}}}
+\end{aligned}
+$$
+
+- **Samples** calcula el F1 individualmente para cada muestra y hace la media
+$$
+\operatorname{F1}_{\text{samples}}=\frac{1}{N}\sum_{j=1}^{N}\operatorname{F1}_j
+$$
+
+Suponemos que la probabilidad de que una carta sea introducida a la red neuronal es equivalente a la probabilidad de sacar esa carta en la baraja (2 jokers). Por tanto:
+
+| Dimensiones | Tipo  |
+|:-------:|:------|
+| Cada Valor   | 4\54 |
+| Cada Palo    | 13\54 |
+| Joker   | 2\54  |
+
+: Probabilidad de obtener cada característica en una carta de una baraja. {#tbl-prob-features}
+
+Es decir, no todas las etiquetas deberían tener el mismo peso, por lo que descartamos `average='macro'`. Micro y Samples en clasificación multietiqueta son similares. En samples cada joker pesa una imagen completa, mientras que en micro solo pesa la mitad de una carta, ya que solo aporta una etiqueta. 
+
+Priorizaremos el uso de `average='samples'` debido a su coherencia con el tipo de problema que estamos resolviendo, calcular el F1 de cada muestra al final es comprobar si el modelo ha conseguido recuperar el conjunto de etiquetas de la carta correctamente. 
+
+### Líneas Base {#sec-lineas-base}
+
+El conjunto de validación tiene 265 imágenes: 20 por valor, 65 por palo y 5 jokers.
+
+- **Carta más frecuente.** El modelo predice siempre el valor y el palo más frecuentes en
+entrenamiento, *J* y $\spadesuit$. Cada imagen obtiene $F1_i = TP_i/2$ (o 0 en los jokers,
+que tienen una sola etiqueta), según cuántas de las dos etiquetas acierte (@tbl-linea-base-frecuente).
+
+| Grupo | Imágenes | $TP_i$ | $FP_i$ | $FN_i$ | $F1_i$ |
+|:------|:--------:|:------:|:------:|:------:|:------:|
+| J$\spadesuit$ | 5 | 2 | 0 | 0 | 1 |
+| $\spadesuit$ que no son J | 60 | 1 | 1 | 1 | 1/2 |
+| J que no son $\spadesuit$ | 15 | 1 | 1 | 1 | 1/2 |
+| *Joker* | 5 | 0 | 2 | 1 | 0 |
+| Resto | 180 | 0 | 2 | 2 | 0 |
+
+: F1 por imagen de la línea base "carta más frecuente" en validación. {#tbl-linea-base-frecuente}
+
+$$
+F1_{\text{samples}} = \frac{5 \cdot 1 + (60 + 15) \cdot \tfrac{1}{2}}{265} = \frac{42{,}5}{265} \approx 0{,}160
+$$      
+
+- **Todo sí.** El modelo predice siempre las 18 etiquetas (@tbl-linea-base-si).
+
+| Grupo | Imágenes | $TP_i$ | $FP_i$ | $FN_i$ | $F1_i$ |
+|:------|:--------:|:------:|:------:|:------:|:------:|
+| Cartas | 260 | 2 | 16 | 0 | $4/20 = 0{,}2$ |
+| *Joker* | 5 | 1 | 17 | 0 | $2/19 \approx 0{,}105$ |
+
+: F1 por imagen de la línea base "todo sí" en validación. {#tbl-linea-base-si}
+
+$$
+F1_{\text{samples}} = \frac{260 \cdot 0{,}2 + 5 \cdot \tfrac{2}{19}}{265} \approx 0{,}198
+$$    
+
+El modelo deberá superar la mejor de estas lineas base, es decir, $\operatorname{F1_{samples}} = 0{,}198$
 # Decisiones de arquitectura {#sec-arquitectura}
 
 <!--
@@ -186,4 +391,3 @@ Al comparar las imágenes se encontraron dos imágenes duplicadas (@fig-duplicad
 3c. Gráficas: curvas de entrenamiento/validación, matriz de confusión, análisis de errores.
 Ejemplo de referencia cruzada: "como muestra @fig-curvas-multietiqueta".
 -->
-a, 3b, 3c. -->

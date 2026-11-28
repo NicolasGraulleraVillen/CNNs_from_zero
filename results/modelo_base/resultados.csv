@@ -1,0 +1,2 @@
+id,modelo,cambio,n_params,batchnorm,dropout,augmentation,batch_size,optimizador,lr,weight_decay,epochs,semilla,perdida,pos_weight,umbral,mejor_epoca,f1_valid,loss_train,loss_valid
+1,Modelo base,-,140838,False,0.0,Normalization,32,Adam,0.001,0.0,20,43,BCEWithLogits,,0.5,15,0.9324528301886791,0.006592857028629738,0.08708588478137862

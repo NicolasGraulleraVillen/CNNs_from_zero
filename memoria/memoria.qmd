@@ -2,10 +2,24 @@
 title: "Competición de CNNs 2026"
 subtitle: "Práctica 2 · Visión por Computador"
 author:
-  - "Nicolás Graullera Villén"
+  - "Nicolás Graullera Villén, Eduardo Yánez, Qunjie Ye, Diego Herranz"
 date: today
 abstract: |
-  <!-- 4-6 líneas al final del trabajo: qué clasificáis, qué modelos y qué resultados en test. -->
+    \noindent Esta memoria trabaja la clasificación de imágenes de cartas de póker como un problema
+    multietiqueta: en lugar de predecir una de las 53 clases, la red predice un vector de 18
+    etiquetas que codifica por separado el valor, el palo y el *joker*. Se entrena desde cero
+    una red convolucional pequeña, de cinco bloques y unos 141.000 parámetros, con pérdida
+    *BCEWithLogits*. Cada configuración se entrena con tres semillas, y un cambio solo se acepta
+    si la media del F1 *samples* en validación supera la de la referencia en más de una
+    desviación típica.
+
+    \vspace{0.5em}\noindent Partiendo de un modelo base (F1 = 0,9350), se aplican tres mejoras sucesivas. Primero, una
+    decodificación por grupos con argmax, que elimina las predicciones imposibles (0,9516).
+    Después, BatchNorm y Dropout para reducir el sobreajuste y estabilizar el entrenamiento (0,9799). 
+    Por último, se realiza un Data Augmentation y un oversampling del *joker*, con el objetivo de generalizar mejor y 
+    corregir los errores del *joker* (0,9925). En test, el procedimiento final obtiene un F1 de 0,9799 ± 0,0044, y el
+    modelo entregado, elegido solo con validación, 0,9774.
+    \clearpage
 ---
 
 ```{python}
@@ -59,15 +73,6 @@ Se trabajará un tipo de clasificación: multi-etiqueta.
 # Temática y características de la clasificación {#sec-tematica}
 
 ## Dataset de partida {#sec-dataset}
-
-::: {.callout-note}
-## Código
-Los datos de las tablas y las figuras de esta sección se generan en
-`notebooks/00_eda_dataset.ipynb`, que guarda los resultados en
-`results/eda_dataset_original/`.
-:::
-
-\vspace{1em}
 
 El dataset de partida está formado por fotos de cartas de una baraja inglesa. 
 
@@ -160,20 +165,13 @@ Al comparar las imágenes se encontraron dos imágenes duplicadas (@fig-duplicad
 ![Imágenes duplicadas.](../results/eda_dataset_original/duplicados.png){#fig-duplicado fig-pos="H" width=30%}
 
 - *three of diamonds* (079 y 080): Son la misma imagen con la misma etiqueta. Por las restricciones de la práctica de no eliminar fotos del dataset, y debido a que el efecto es despreciable sobre 7619 imágenes, se mantendrán ambas fotos. 
-- *four of clubs/127* y *four of spades/120*: En este caso, la carta 4 de picas (*four of spades*) esta duplicada con distintas etiquetas. Se corregirá la etiqueta a `four of spades/127_dup.jpg` y se moverá a la ruta `{DATA}/train/four of spades`. 
+- *four of clubs/127* y *four of spades/120*: En este caso, la carta 4 de picas (*four of spades*) está duplicada con distintas etiquetas. Se corregirá la etiqueta a `four of spades/127_dup.jpg` y se moverá a la ruta `{DATA}/train/four of spades`. 
 
 
 {{< pagebreak >}}
 
 
 ## Clasificación multietiqueta: valor y palo {#sec-tem-multietiqueta}
-
-::: {.callout-note}
-## Código
-Los datos de las tablas y las figuras de esta sección se generan en
-`notebooks/01_eda_multietiqueta.ipynb`, que guarda los resultados en
-`results/eda_dataset_multietiqueta/`.
-:::
 
 Utilizaremos como objetivo de clasificación determinar el valor y el palo de una carta. Como hemos visto en el análisis de las muestras (@sec-dataset-muestras), son las únicas características que son constantes entre imágenes. 
 
@@ -300,7 +298,7 @@ $$
 \operatorname{F1_{score}} = 2\cdot \dfrac{\operatorname{Precision}\cdot\operatorname{Recall}}{\operatorname{Precision} + \operatorname{Recall}}
 $$
 
-Para clasificaciones no binarias, *sklearn* proporciona un parámetro modificable, `average`, para decidir como combinar el F1-score de las distintas clases. 
+Para clasificaciones no binarias, *sklearn* proporciona un parámetro modificable, `average`, [@sklearn_f1] para decidir como combinar el F1-score de las distintas clases. 
 
 ### Macro, Micro y Samples {#sec-justificacion-avg-metrica}
 
@@ -322,7 +320,7 @@ $$
 \operatorname{F1}_{\text{samples}}=\frac{1}{N}\sum_{j=1}^{N}\operatorname{F1}_j
 $$
 
-Suponemos que la probabilidad de que una carta sea introducida a la red neuronal es equivalente a la probabilidad de sacar esa carta en la baraja (1 jokers). Por tanto:
+Suponemos que la probabilidad de que una carta sea introducida a la red neuronal es equivalente a la probabilidad de sacar esa carta en la baraja (1 joker). Por tanto:
 
 | Dimensiones | Tipo  |
 |:-------:|:------|
@@ -384,7 +382,7 @@ Para el modelo base creamos una red simple: 5 bloques convolucionales formados p
 Decisiones de diseño:
 
 - **Primera convolución de $7\times7$:** Captura más contexto espacial de la imagen original desde la primera capa. Como solo tiene 3 canales de entrada, su coste es bajo (888 parámetros).
-- **5 bloques convolucionales:** En el diseño base se utilizan 5 bloques convolucionales para conseguir un receptive field que cubra toda la imagen y porque el % de los parámetros de la red que se encuentran en la capa densa es menor. Con 4 bloques, `Flatten` = $14\cdot 14\cdot 48=9408$, `Linear` = $18\cdot 9408 + 18 = 169362$ y $92.1\%$ de paramétros de la red.
+- **5 bloques convolucionales:** En el diseño base se utilizan 5 bloques convolucionales para conseguir un receptive field que cubra toda la imagen y porque el % de los parámetros de la red que se encuentran en la capa densa es menor. Con 4 bloques, `Flatten` = $14\cdot 14\cdot 48=9408$, `Linear` = $18\cdot 9408 + 18 = 169362$ y $92.1\%$ de parametros de la red.
 - **MaxPooling:** Se utiliza debido a que es invariante a la traslación en pequeña escala. Esto es útil ya que los símbolos de los palos o los números de las cartas no están siempre en la misma posición.
 - **Patrón Conv → ReLU → Pool:** Divide la resolución entre 2 y duplica los canales. La red extrae características cada vez más complejas mientras reduce el coste computacional.
 - La salida son logits, sin sigmoide. Se utilizará `BCEWithLogitsLoss`. 
@@ -536,23 +534,69 @@ Se parte de un dataset con 53 clases ($y\in \{0, \cdots, 52\}$), una por cada ca
 **Modelo y Entrenamiento**: 
 
 - **Modelo**: Se crea una clase `CNNModel` que hereda de `nn.Module`, en la que se define la arquitectura del modelo y el `forward`. 
-- **Entrenamiento**: Durante el entrenamiento, se almacenan las estadísticas de interés para el posterior análisis en el diccionario `stats`. Para la pérdida, se calcula ponderada respecto al número de elementos del batch, para evitar dar demasiado peso a posibles batches con un número pequeño de elementos. Se utiliza *Adam* como optimizador. Se selecciona el modelo con mejor F1 samples en el conjunto de validación guardando su `state_dict()` para cargarlo antes del `return`. Una etiqueta estará activa si supera el umbral, probabilidad $\geq$ `{python} num(float(base["umbral"]), 1)` en el modelo de referencia. 
+- **Entrenamiento**: Durante el entrenamiento, se almacenan las estadísticas de interés para el posterior análisis en el diccionario `stats`. Para la pérdida, se calcula ponderada respecto al número de elementos del batch, para evitar dar demasiado peso a posibles batches con un número pequeño de elementos. Se utiliza *Adam* como optimizador. Se selecciona el modelo con mejor F1 samples en el conjunto de validación guardando su `state_dict()` para cargarlo antes del `return`. Una etiqueta estará activa si supera el umbral. 
 
 ## Modelos {#sec-res-modelos}
 
+::: {#tbl-experimentos tbl-pos="H"}
+
 ```{python}
-#| label: tbl-experimentos
-#| tbl-cap: "Experimentos realizados. El F1 es la media de las tres semillas; la mejor época se indica para cada semilla"
 #| echo: false
+#| output: asis
 
-exp = pd.read_csv("../results/modelo_base/resultados.csv")
+experimentos = [
+    # (modelo, cambio, carpeta, épocas)
+    ("Base",            "---",                                "modelo_base",        20),
+    ("+ argmax",        "Decodificación argmax por grupos",   "modelo_base_argmax", 20),
+    ("+ BN + Dropout",  "BatchNorm + Dropout ($p = 0{,}5$)",  "bn_dropout",         20),
+    ("+ Aug. + Over.",  "Aumento de datos + \\emph{oversampling}", "oversampling_aug", 40),
+]
+params = pd.read_csv("../results/modelo_base/resultados.csv")["n_params"].tolist()
 
-tabla = exp[["modelo", "cambio", "n_params", "lr", "augmentation", "mejor_epoca", "f1_valid"]].rename(columns={
-    "modelo": "Modelo", "cambio": "Cambio", "n_params": "Parámetros", "lr": "lr",
-    "augmentation": "Augmentation", "mejor_epoca": "Mejor época", "f1_valid": "F1 val.",
-})
-Markdown(tabla.to_markdown(index=False, floatfmt=".4f"))
+def m(x):
+    """Número con coma decimal para usar dentro de $...$."""
+    return num(x).replace(",", "{,}")
+
+filas = []
+ref_media = ref_sd = None
+for (modelo, cambio, carpeta, epocas), n in zip(experimentos, params):
+    f1 = mejores(f"../results/{carpeta}/stats.csv")["best_f1_valid"]
+    media, sd = f1.mean(), f1.std()
+
+    if ref_media is None:
+        dif, aceptado = "---", "---"
+    else:
+        dif = f"${'+' if media >= ref_media else ''}{m(media - ref_media)}$"
+        aceptado = "Sí" if media - ref_media > ref_sd else "No"
+
+    filas.append(f"{modelo} & {cambio} & {int(n):,} & {epocas} & "
+                 f"${m(media)} \\pm {m(sd)}$ & {dif} & {aceptado} \\\\".replace(",", ".", 1)
+                 if False else
+                 f"{modelo} & {cambio} & {f'{int(n):,}'.replace(',', '.')} & {epocas} & "
+                 f"${m(media)} \\pm {m(sd)}$ & {dif} & {aceptado} \\\\")
+    if aceptado in ("---", "Sí"):
+        ref_media, ref_sd = media, sd
+
+print("```{=latex}")
+print(r"\centering")
+print(r"\small")
+print(r"\begin{tabular}{l l r r c r c}")
+print(r"\toprule")
+print(r"Modelo & Cambio & Parámetros & Épocas & F1 val. & Diferencia & Aceptado \\")
+print(r"\midrule")
+print("\n".join(filas))
+print(r"\bottomrule")
+print(r"\end{tabular}")
+print("```")
 ```
+
+Resumen de los experimentos. Cada fila añade un cambio a la anterior. El F1 es la media
+± desviación típica del mejor F1 en validación de las tres semillas; la diferencia se mide
+respecto al modelo de referencia anterior, y el cambio se acepta si la supera en más de su
+desviación típica (@sec-ruido). En todos los casos: Adam, *learning rate* de 0,001 y *batch*
+de 32.
+
+:::
 
 ### Modelo base {#sec-res-multietiqueta-base}
 
@@ -568,7 +612,7 @@ Mientras que la pérdida del conjunto de entrenamiento disminuye progresivamente
 
 ![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; umbral 0,5).](../results/modelo_base/confusion_valid.png){#fig-base-matriz fig-pos="H"}
 
-La mayor parte de los errores del modelo son por combinaciones imposibles, 54 predicciones no activan ninguna etiqueta y 25 predicciones activan más de 1 dentro del mismo grupo, es decir, el $\approx 10\%$ de las predicciones son imposibles. Entre los palos, la mayoría de confusiones ocurren porque ninguno de los palos supera el umbral. También se confunden entre palos del mismo color. Estos problema sugieren hacer un ajuste del umbral utilizado. 
+La mayor parte de los errores del modelo son por combinaciones imposibles, 54 predicciones no activan ninguna etiqueta y 25 predicciones activan más de 1 dentro del mismo grupo, es decir, el $\approx 10\%$ de las predicciones son imposibles. Entre los palos, la mayoría de confusiones ocurren porque ninguno de los palos supera el umbral. También se confunden entre palos del mismo color. Estos problemas sugieren hacer un ajuste del umbral utilizado. 
 
 ### Variabilidad entre ejecuciones {#sec-ruido}
 
@@ -610,7 +654,7 @@ sd_arg = best_arg["best_f1_valid"].std()
 dif = best_arg["best_f1_valid"] - best_base["best_f1_valid"]
 ```
 
-Podemos observar que muchos de los errores del modelo base se deben a combinaciones imposibles en el vector de etiquetas (@fig-base-matriz). Para intentar solucionar esto, probaremos a utilizar una decodificación argmax por grupos, es decir, para cada vector de salida de la red, nos quedamos con las features cuya probabilidad sea mayor dentro de valores y palos. Si el joker es la feature con mas probabilidad entre los valores, se pondrán todas las dimensiones de palos a 0. 
+Podemos observar que muchos de los errores del modelo base se deben a combinaciones imposibles en el vector de etiquetas (@fig-base-matriz). Para intentar solucionar esto, probaremos a utilizar una decodificación argmax por grupos, es decir, para cada vector de salida de la red, nos quedamos con las features cuya probabilidad sea mayor dentro de valores y palos. Si el joker es la feature con más probabilidad entre los valores, se pondrán todas las dimensiones de palos a 0. 
 
 La arquitectura del modelo y los parámetros utilizados durante el entrenamiento es igual que en el modelo base (@sec-res-multietiqueta-base).
 
@@ -654,9 +698,9 @@ Markdown(tabla.to_markdown(index=False, colalign=["left"] + ["right"] * 5))
 
 La diferencia media (+`{python} num(dif.mean())`) supera el criterio de mejora $\sigma$ = `{python} num(sd_base)`. Además, es positiva en las tres semillas y la variabilidad entre semillas disminuye. La mejora se debe a que la nueva regla elimina las predicciones imposibles (sin valor, sin palo o con varios). El modelo con argmax pasa a ser la referencia para los siguientes experimentos.
 
-![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; umbral argmax).](../results/modelo_base_argmax/confusion_valid.png){#fig-base-matriz-argmax fig-pos="H" height=85%}
+![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; decodificación argmax).](../results/modelo_base_argmax/confusion_valid.png){#fig-base-matriz-argmax fig-pos="H" height=85%}
 
-Respecto a la matriz de confusión, al utilizar la decodificación argmax, desaparecen las predicciones imposibles. Los errores restantes son confusiones entre clases. En los valores, las clases con mas errores son $A, 2, 7, 10$. Mientras que los errores del $A$ y $2$ se reparten por varias clases, existen cuatro $10$ que se confuden con $8$, y tres $7$ que se confunden con $6$. En los palos, las confusiones entre palos del mismo color (24) son más que entre palos de distinto (9). Aunque en el EDA (@sec-dataset-muestras) hipotetizamos que el color no era fiable, parece que la red lo utiliza para aprender el palo. 
+Respecto a la matriz de confusión, al utilizar la decodificación argmax, desaparecen las predicciones imposibles. Los errores restantes son confusiones entre clases. En los valores, las clases con más errores son $A, 2, 7, 10$. Mientras que los errores del $A$ y $2$ se reparten por varias clases, existen cuatro $10$ que se confunden con $8$, y tres $7$ que se confunden con $6$. En los palos, las confusiones entre palos del mismo color (24) son más que entre palos de distinto (9). Aunque en el EDA (@sec-dataset-muestras) hipotetizamos que el color no era fiable, parece que la red lo utiliza para aprender el palo. 
 
 ### Regularización: Dropout y BatchNorm {#sec-res-multietiqueta-reg}
 
@@ -678,7 +722,7 @@ Como hemos observado en las gráficas de la pérdida (@fig-base-loss, @fig-base-
 
 - **Dropout** pone a cero cada activación con probabilidad $p$, lo que impide que la red dependa de activaciones específicas y reduce el sobreajuste. Lo utilizamos solo antes de la capa `Linear`, ya que tiene el `{python} pct(frac_linear, 0)` de los parámetros de la red y es la más propensa al sobreajuste. 
 
-- **No se mezclan** ambas herramientas en las capas convolucionales porque Dropout cambia la varianza de las activaciones entre entrenamiento y validación. PyTorch usa inverted dropout: en entrenamiento apaga cada valor con probabilidad $p$ y multiplica los que quedan por $\frac{1}{1-p}$. Eso mantiene la media, pero no la varianza.
+- **No se mezclan** ambas herramientas en las capas convolucionales porque Dropout cambia la varianza de las activaciones entre entrenamiento y validación. PyTorch usa inverted dropout [@pytorch_dropout]: en entrenamiento apaga cada valor con probabilidad $p$ y multiplica los que quedan por $\frac{1}{1-p}$. Eso mantiene la media, pero no la varianza.
 
     BatchNorm guarda la varianza que calcula durante el entrenamiento para utilizarla después en evaluación. Si una capa BatchNorm va después de un Dropout, en entrenamiento aprende la varianza, inflada por el ruido introducido por Dropout. Mientras tanto, en validación Dropout no está activo y la varianza es menor. Esto hace que el modelo rinda peor en evaluación, y por ello Dropout va después de todas las capas BatchNorm.[@li2019]
 
@@ -745,6 +789,7 @@ El modelo obtiene un F1 de `{python} num(f1_bn)` $\pm$ `{python} num(sd_bn)`, fr
 #| label: tbl-semillas-comparacion-argmax-bndropout
 #| tbl-cap: "Mejor F1 *samples* en validación del modelo argmax con el modelo Bn + Dropout, para cada semilla."
 #| echo: false
+
 comp = pd.DataFrame({
     "Época (argmax)": best_arg["best_f1_valid_epoch"],
     "F1 argmax": best_arg["best_f1_valid"],
@@ -775,7 +820,7 @@ Markdown(tabla.to_markdown(index=False, colalign=["left"] + ["right"] * 5))
 
 La diferencia media (+`{python} num(dif.mean())`) supera el criterio de mejora $\sigma$ = `{python} num(sd_arg)`. Además, es positiva en las tres semillas. Estas técnicas han ayudado al modelo a no sobreajustarse al conjunto de entrenamiento y ha estabilizado el entrenamiento.
 
-![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; umbral argmax).](../results/bn_dropout/confusion_valid.png){#fig-base-matriz-bn fig-pos="H" height=85%}
+![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; decodificación argmax).](../results/bn_dropout/confusion_valid.png){#fig-base-matriz-bn fig-pos="H" height=85%}
 
 Podemos observar que en los valores, comparado con el modelo anterior (@fig-base-matriz-argmax), desaparecen los patrones de errores que habían (10 $\to$ 8, 7 $\to$ 6). Los que quedan, están repartidos. 
 
@@ -783,4 +828,195 @@ En los palos, el patrón de color sigue, pero se debilita (antes 24 y 9, ahora 9
 
 Algo que destaca es que la clase *joker* **no ha mejorado** con la regularización. Sigue en 12 de 15. Su peso en el F1 *samples* total no es mucho, pero es algo a tener en cuenta.   
 
-# Herramientas y referencias {#sec-herramientas-referencias}
+### *Data augmentation* y *oversampling* {#sec-res-multietiqueta-aug}
+
+Como hemos visto en la matriz de confusión (@fig-base-matriz-bn), los errores que quedan son por confusiones entre cartas parecidas (por ejemplo, los palos del mismo color), la clase *joker* que no mejora y confusiones repartidas entre las diferentes clases. Para tratar esto, se añaden dos técnicas:
+
+- **Data augmentation**: En cada época, cada imagen de entrenamiento se transforma de forma aleatoria con estas transformaciones: 
+
+| Transformación | Parámetros | Motivo |
+|---|---|---|
+| `RandomAffine` | rotación $\pm$ 5°, traslación $\pm$ 3 %, escala 0,95–1,05 | Variaciones de encuadre. El hueco que deja se rellena de blanco.|
+| `ColorJitter` | brillo, contraste y saturación $\pm$ 10 % | Cambios de iluminación y de cámara. |
+
+: Transformaciones de aumento de datos aplicadas al conjunto de entrenamiento. {#tbl-augmentation}
+
+Esto obliga a la red a reconocer la carta aunque cambie un poco su posición o la iluminación. 
+
+- **Oversampling**: Cada valor tiene unas 5 veces más muestras que el *joker*. Para tratar esto, los batches se construyen con un `WeightedRandomSampler` [@pytorch_data]. De esta forma cada imagen se muestrea con probabilidad inversamente proporcional al número de muestras de su valor que hay en el dataset. Por tanto, el *joker* aparece tantas veces como cualquier otro valor. El muestreo es con reemplazo, por lo que los *jokers* pueden repetirse dentro de cada época, pero gracias al *Data Augmentation*, cada repetición es distinta. 
+
+Para aceptar el cambio, la media del F1 debe superar `{python} num(f1_bn + sd_bn)`.
+```{python}
+#| include: false
+best_aug = mejores("../results/oversampling_aug/stats.csv")
+f1_aug = best_aug["best_f1_valid"].mean()
+sd_aug = best_aug["best_f1_valid"].std()
+dif_aug = best_aug["best_f1_valid"] - best_bn["best_f1_valid"]
+
+def epoca_min_loss(ruta):
+    st = pd.read_csv(ruta)
+    return int(st.groupby("epoch")["loss_valid"].mean().idxmin())
+
+ep_aug = epoca_min_loss("../results/oversampling_aug/stats.csv")
+```
+
+Como el aumento de datos ralentiza la convergencia, se entrena durante 40 épocas en lugar de 20. El resto de la configuración es igual que en @sec-res-multietiqueta-reg.
+
+![Pérdida en entrenamiento y validación media de las tres semillas; la banda indica ± una desviación típica.](../results/oversampling_aug/loss.png){#fig-aug-loss fig-pos="H" width=85%}
+
+![F1 *samples* medio de las tres semillas en validación. La banda indica ± una desviación típica.](../results/oversampling_aug/f1_score.png){#fig-aug-f1 fig-pos="H" width=85%}
+
+Respecto a la pérdida, podemos observar que las curvas de ambos conjuntos van bajando poco a poco. La pérdida de validación queda por debajo de la de entrenamiento porque esta última se calcula con Dropout activo y sobre imágenes aumentadas, que son más difíciles que las de validación.
+
+Los mejores F1 están en las últimas épocas (35-37). 
+
+```{python}
+#| label: tbl-semillas-comparacion-bn-aug
+#| tbl-cap: "Mejor F1 *samples* en validación del modelo con BatchNorm y Dropout y del modelo con aumento de datos y *oversampling*, para cada semilla."
+#| echo: false
+comp = pd.DataFrame({
+    "Época (BN + D)": best_bn["best_f1_valid_epoch"],
+    "F1 Bn + D": best_bn["best_f1_valid"],
+    "Época (aug)": best_aug["best_f1_valid_epoch"],
+    "F1 aug": best_aug["best_f1_valid"],
+})
+comp["Diferencia"] = comp["F1 aug"] - comp["F1 Bn + D"]
+
+# Filas de resumen (solo para las columnas de F1)
+cols_f1 = ["F1 Bn + D", "F1 aug", "Diferencia"]
+tabla = comp.reset_index().rename(columns={"semilla": "Semilla"})
+resumen = pd.DataFrame([
+    {"Semilla": "Media", **comp[cols_f1].mean().to_dict()},
+    {"Semilla": "Desv. típica", **comp[cols_f1].std().to_dict()},
+])
+tabla = pd.concat([tabla, resumen], ignore_index=True)
+
+# Formato: épocas enteras, F1 con 4 decimales y la diferencia con signo
+for c in ["Semilla", "Época (BN + D)", "Época (aug)"]:
+    tabla[c] = tabla[c].map(lambda v: "" if pd.isna(v) else (str(int(v)) if isinstance(v, (int, float)) else v))
+for c in ["F1 Bn + D", "F1 aug"]:
+    tabla[c] = tabla[c].map(num)
+tabla["Diferencia"] = tabla["Diferencia"].map(lambda v: ("+" if v >= 0 else "") + num(v))
+
+Markdown(tabla.to_markdown(index=False, colalign=["left"] + ["right"] * 5))
+```
+
+El modelo obtiene un F1 de `{python} num(f1_aug)` $\pm$ `{python} num(sd_aug)`, frente a `{python} num(f1_bn)` $\pm$ `{python} num(sd_bn)` de la referencia. La diferencia media (`{python} ("+" if dif_aug.mean() >= 0 else "") + num(dif_aug.mean())`) supera el criterio de mejora, así que este pasa a ser el modelo final. Las tres semillas obtienen el mismo F1 (`{python} num(f1_aug)`), por lo que la desviación típica es 0. El F1 *samples* no consigue mejorar más en ninguna ejecución. 
+
+![Matriz de confusión en validación (suma de las tres semillas; decodificación argmax).](../results/oversampling_aug/confusion_valid.png){#fig-aug-matriz fig-pos="H" height=85%}
+
+Los errores de valor bajan de 16 a 6, y los de palo de 13 a 4. El *joker*, que no mejoraba con BatchNorm y Dropout, pasa de 12 a 13 aciertos de 15, sin que ninguna carta normal se prediga como *joker*, por lo que el *oversampling* no ha introducido falsos positivos, pero tampoco ha conseguido arreglar del todo el problema. Los cuatro errores de palo que quedan son entre palos del mismo color.
+
+## Evaluación en test {#sec-test}
+
+```{python}
+#| include: false
+test = pd.read_csv("../results/oversampling_aug/test.csv")
+f1_t, sd_t = test["f1_test"].mean(), test["f1_test"].std()
+f1_v, sd_v = test["f1_valid"].mean(), test["f1_valid"].std()
+
+st_aug = pd.read_csv("../results/oversampling_aug/stats.csv")
+sel = st_aug[st_aug["epoch"] == st_aug["best_f1_valid_epoch"]].set_index("semilla")
+semilla_final = int(sel["loss_valid"].idxmin())
+loss_final = sel.loc[semilla_final, "loss_valid"]
+f1_test_final = test.set_index("semilla").loc[semilla_final, "f1_test"]
+```
+
+Todas las decisiones anteriores se han tomado con el conjunto de validación. El conjunto de
+test se usa una sola vez, con el modelo final y sin modificar nada después. Se evalúan los
+pesos de la mejor época de cada una de las tres semillas, con la misma decodificación
+argmax (@tbl-test).
+
+```{python}
+#| label: tbl-test
+#| tbl-cap: "F1 *samples* del modelo final en validación y en test, para cada semilla."
+#| echo: false
+t = test.copy()
+t["semilla"] = t["semilla"].astype(str)
+resumen = pd.DataFrame([
+    {"semilla": "Media", "f1_valid": f1_v, "f1_test": f1_t},
+    {"semilla": "Desv. típica", "f1_valid": sd_v, "f1_test": sd_t},
+])
+t = pd.concat([t, resumen], ignore_index=True)
+for c in ["f1_valid", "f1_test"]:
+    t[c] = t[c].map(num)
+Markdown(t.rename(columns={"semilla": "Semilla", "f1_valid": "F1 val.", "f1_test": "F1 test"})
+          .to_markdown(index=False, colalign=["left", "right", "right"]))
+```
+
+En test, el modelo obtiene un F1 de `{python} num(f1_t)` $\pm$ `{python} num(sd_t)`, frente a `{python} num(f1_v)` $\pm$ `{python} num(sd_v)` en validación. La diferencia se debe, en parte, a cómo se elige el modelo. En las últimas épocas, el F1 de validación oscila de una época a otra en torno a 0,98–0,99, y elegir la mejor época de 40 se queda con el máximo de esas oscilaciones, lo que sobreestima el rendimiento. Además, todas las decisiones del proceso se han tomado con el conjunto de validación. El F1 de test es, por tanto, la estimación fiable del rendimiento del modelo.
+
+![Matriz de confusión en test (suma de las tres semillas; decodificación argmax).](../results/oversampling_aug/confusion_test.png){#fig-test-matriz fig-pos="H" height=85%}
+
+En test, el *joker* se clasifica correctamente en los 15 casos. La mayoría de errores de valor se concentran en las cartas numéricas intermedias (3–9), y no aparece ningún error entre figuras salvo una Q confundida con K. En los palos se repite el patrón de validación, más marcado: de los 15 errores, 14 son entre palos del mismo color. Distinguir palos del mismo color sigue siendo la principal limitación del modelo: la red se apoya en el color y le cuesta separar formas parecidas, como el trébol y la pica.
+
+### Modelo entregado {#sec-modelo-entrega}
+
+Se entrega un único clasificador. Las tres semillas obtienen el mismo F1 en validación, así que el desempate se hace con la **pérdida de validación en la época seleccionada**: al ser continua, distingue modelos que aciertan las mismas imágenes con distinta seguridad. La regla solo usa validación. 
+
+El modelo con menor pérdida es el de la semilla `{python} semilla_final` (época `{python} int(sel.loc[semilla_final, "best_f1_valid_epoch"])`, pérdida `{python} num(loss_final)`). Se obtiene el mismo resultado eligiendo la semilla con mayor F1 medio en las últimas diez épocas. Su F1 en test es `{python} num(f1_test_final)`. 
+
+```{python}
+#| label: tbl-desempate
+#| tbl-cap: "Desempate entre semillas del modelo final. La elección usa solo validación: la pérdida es la de la época seleccionada y el F1 medio, el de las diez últimas épocas. El F1 en test se muestra solo como resultado y no interviene en la elección. En negrita, la semilla elegida."
+#| echo: false
+st_aug = pd.read_csv("../results/oversampling_aug/stats.csv")
+test = pd.read_csv("../results/oversampling_aug/test.csv").set_index("semilla")
+N_ULT = 10
+ult = st_aug["epoch"] > st_aug["epoch"].max() - N_ULT
+
+sel = st_aug[st_aug["epoch"] == st_aug["best_f1_valid_epoch"]].set_index("semilla")
+desempate = pd.DataFrame({
+    "Mejor época": sel["best_f1_valid_epoch"].astype(int),
+    "F1 val.": sel["best_f1_valid"],
+    "Pérdida val.": sel["loss_valid"],
+    f"F1 val. medio (épocas {st_aug['epoch'].max() - N_ULT + 1}–{st_aug['epoch'].max()})":
+        st_aug[ult].groupby("semilla")["f1_valid"].mean(),
+    "F1 test": test["f1_test"],
+})
+# La regla solo mira validación
+semilla_final = int(desempate["Pérdida val."].idxmin())
+
+tabla = desempate.reset_index().rename(columns={"semilla": "Semilla"})
+for c in tabla.columns[2:]:
+    tabla[c] = tabla[c].map(num)
+tabla = tabla.astype(str)
+fila = tabla["Semilla"] == str(semilla_final)
+tabla.loc[fila] = tabla.loc[fila].map(lambda v: f"**{v}**")
+
+Markdown(tabla.to_markdown(index=False, colalign=["left"] + ["right"] * 5))
+```
+
+# Limitaciones y Conclusiones {#sec-limitaciones-conclusiones}
+
+## Limitaciones {#sec-limitaciones}
+
+- **Tiempo y cómputo**: Para entrenar los modelos se ha utilizado *T4 GPU* en Google colab. Esto ha limitado el número de pruebas que se han podido realizar, debido al tiempo de entrenamiento y los límites del plan gratuito. 
+- **Cambios probados en conjunto**: Tanto BatchNorm y Dropout como *Data Augmentation* y *oversampling* se prueban a la vez, por lo que sus efectos no se pueden atribuir a cada técnica por separado. 
+- **Estimación del ruido.** La desviación típica se estima con solo tres semillas, por lo que el criterio de mejora es orientativo.
+- **Sesgo de selección con el conjunto de validación.** Todas las decisiones se han tomado utilizando el mismo conjunto de validación, y esto se ve reflejado en los resultados finales: el modelo final obtiene `{python} num(f1_aug)` en validación y `{python} num(f1_t)` en test.
+- **Optimización de hiperparámetros.** El *learning rate*, el tamaño de *batch*, la probabilidad de Dropout y los parámetros del aumento de datos se fijaron de antemano con valores estándar y no se exploraron, debido a la falta de cómputo y tiempo. Se podría mejorar utilizando `Optuna`. 
+
+## Conclusiones {#sec-conclusiones}
+
+- **Utilizar una codificación y decodificación correcta importa tanto como el modelo**: Con un umbral fijo ($p\geq 0,5$), el 10% de las predicciones eran imposibles. Esto se solucionó imponiendo las restricciones del problema, de un valor y un palo por carta, utilizando argmax. 
+
+- **Las clases poco frecuentes necesitan técnicas concretas para mejorar**: El *joker* no mejoró con la regularización, solo con el *Data Augmentation* y el *oversampling*, y en test consigue clasificarse correctamente en todos los casos. 
+
+- **El error que queda es estructural**: la confusión entre palos del mismo color aparece en todos los modelos. A la red le cuesta separar formas parecidas y parece apoyarse en los colores para reconocer los palos. 
+
+**Trabajo futuro**:
+
+1. Entrenar durante más épocas y utilizar capas ocultas en la capa Linear. 
+2. Analizar el efecto de las técnicas utilizadas (BatchNorm, Dropout, el *Data Augmentation* y el *oversampling*) por separado.
+3. Intentar tratar las confusiones entre palos del mismo color con una mayor cantidad de datos centrados en las formas. 
+4. Evaluar el modelo con imágenes reales. 
+
+# Herramientas y Bibliografía {#sec-herramientas-bibliografía}
+
+Se ha utilizado Inteligencia Artificial para:
+
+1. Personalización de las gráficas y figuras: Una vez realizadas las gráficas, se han utilizado modelos de lenguaje para mejorarlas con diferentes colores y parámetros con el objetivo de facilitar su lectura. Esto también se ha hecho con algunas de las tablas del pdf.
+2. Investigación: Se han buscado artículos de las técnicas utilizadas y documentación utilizando modelos de lenguaje. 
+
+## Bibliografía

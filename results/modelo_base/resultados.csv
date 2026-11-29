@@ -1,4 +1,2 @@
-id,modelo,cambio,n_params,batchnorm,dropout,augmentation,batch_size,optimizador,lr,weight_decay,epochs,semilla,perdida,pos_weight,umbral,mejor_epoca,f1_valid,loss_train,loss_valid,normalización,semillas
-1,Modelo base,-,140838,False,0.0,Normalization,32,Adam,0.001,0.0,20,43.0,BCEWithLogits,,0.5,15,0.9324528301886792,0.0065928570286297,0.0870858847813786,,
-2,Modelo base,-,140838,False,0.0,-,32,Adam,0.001,0.0,20,43.0,BCEWithLogits,,0.5,16,0.9333333333333332,0.0031855155595309,0.0664449953605895,True,
-3,Modelo base,-,140838,False,0.0,-,32,Adam,0.001,0.0,20,,BCEWithLogits,,0.5,"15, 17, 15",0.9350104821802936,,,True,"42, 43, 44"
+id,modelo,cambio,n_params,batchnorm,dropout,normalización,augmentation,batch_size,optimizador,lr,weight_decay,epochs,semillas,perdida,pos_weight,umbral,mejor_epoca,f1_valid,loss_train,loss_valid
+1,Modelo base,-,140838,False,0.0,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,0.5,"15, 17, 15",0.9350104821802936,,

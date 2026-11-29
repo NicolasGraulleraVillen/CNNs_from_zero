@@ -125,10 +125,11 @@ plt.show()
 
 
 
-Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Las métricas de validación pueden ser ruidosas (un único error en la clase afectará a la métrica de la clase en $20$ puntos porcentuales) y habrá que tenerlo en cuenta a la hora de comparar modelos. 
+Se divide en 3 particiones: entrenamiento ($93.50\%$), validación ($3.25\%$) y test ($3.25\%$). El reparto es distinto del habitual (70/15/15 o 80/10/10). Dependiendo de las clases en las que se clasifiquen las cartas, las métricas de validación pueden ser ruidosas. Un error en clases como el joker, de la que solo se tienen 5 muestras, afectará a la métrica calculada respecto a esa clase en $20$ puntos porcentuales.  
 
-En entrenamiento, el número de imágenes por clase es relativamente equilibrado. La clase con menos imágenes es *`{python} clases_min`* (`{python} int(dist["train"].min())`) y la que más *`{python} clases_max`* (`{python} int(dist["train"].max())`). Sin embargo, en posibles reorganizaciones del dataset (clasificar por palos, clasificar por números), la clase *joker* estará desbalanceada. Dependiendo de la métrica, esto hará que un error en esta clase afecte mucho más o mucho menos al resultado final, y también hay que tenerlo en cuenta. 
+En entrenamiento, el número de imágenes por clase es relativamente equilibrado. La clase con menos imágenes es *`{python} clases_min`* (`{python} int(dist["train"].min())`) y la que más *`{python} clases_max`* (`{python} int(dist["train"].max())`). Sin embargo, en posibles reorganizaciones del dataset, la clase *joker* puede quedar desbalanceada.
 
+Estas cosas se tendrán en cuenta a la hora de escoger las métricas y utilizar herramientas como *Data Augmentation*.
 
 Todas las imágenes tienen un tamaño $224\times 224$, con modo RGB y formato JPEG. 
 
@@ -142,7 +143,7 @@ En la @fig-muestra-train se muestra una imagen aleatoria de cada clase. Se obser
 - **Marcas de agua**: Existen imágenes en el dataset con marca de agua. Se puede observar en la muestra de *ace of diamonds* o *six of diamonds*.
 - **Variedad de dibujos**: Existen cartas tanto con dibujos que ocupan toda la carta (*eight of clubs*, *ten of hearts*), como con dibujos diferentes a lo habitual (*eight of hearts*).
 - **Baja calidad**: Hay imágenes borrosas o pixeladas, como se puede observar en la muestra de *three of clubs* o *queen of clubs*. 
-- **Rotación**: Los símbolos no simétricos de la mitad inferior aparecen rotados 180 grados en la mayoría de las cartas.  
+- **Rotación**: Los símbolos no simétricos y los números de la mitad inferior aparecen rotados 180 grados en la mayoría de las cartas. Esto puede generar problemas entre ciertos pares de etiquetas, como los 9 y los 6. Además, no se descarta que existan cartas rotadas levemente en el dataset, aunque no aparezcan explícitamente en la muestra analizada.   
 
 Las únicas características que son constantes son la **figura** del palo y el **número/letra** de la carta.
 
@@ -167,6 +168,13 @@ Al comparar las imágenes se encontraron dos imágenes duplicadas (@fig-duplicad
 
 ## Clasificación multietiqueta: valor y palo {#sec-tem-multietiqueta}
 
+::: {.callout-note}
+## Código
+Los datos de las tablas y las figuras de esta sección se generan en
+`notebooks/01_eda_multietiqueta.ipynb`, que guarda los resultados en
+`results/eda_dataset_multietiqueta/`.
+:::
+
 Utilizaremos como objetivo de clasificación determinar el valor y el palo de una carta. Como hemos visto en el análisis de las muestras (@sec-dataset-muestras), son las únicas características que son constantes entre imágenes. 
 
 Para ello cada carta quedará representada por un vector $y$: 
@@ -178,7 +186,7 @@ Donde:
 |:-------:|:------|:--------------------------------------------|
 | 0–12    | Valor | A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K      |
 | 13      | Joker | *joker*                                     |
-| 14–17   | Palo  | $\clubsuit$, $\spadesuit$, $\diamondsuit$, $\heartsuit$ |
+| 14–17   | Palo  | $\clubsuit$, $\diamondsuit$, $\heartsuit$, $\spadesuit$|
 
 : Significado de cada dimensión del vector de etiquetas. {#tbl-codificacion}
 
@@ -281,10 +289,9 @@ plt.show()
 ```
 
 Podemos observar que el número de imágenes por palo (@fig-barras-multietiqueta-palo-train) es relativamente equilibrado entre sí en ambos conjuntos, lo cual también es cierto para el número de imágenes por valor. Sin embargo: 
+
 - Joker tiene un número muy inferior de muestras respecto al resto de etiquetas
 - También hay una diferencia significativa en el número de muestras por cada palo y por cada valor. 
-
-Esto puede ser un problema, y habrá que tratarlo posteriormente. 
 
 ## Métrica de evaluación y líneas base {#sec-metrica}
 
@@ -315,13 +322,13 @@ $$
 \operatorname{F1}_{\text{samples}}=\frac{1}{N}\sum_{j=1}^{N}\operatorname{F1}_j
 $$
 
-Suponemos que la probabilidad de que una carta sea introducida a la red neuronal es equivalente a la probabilidad de sacar esa carta en la baraja (2 jokers). Por tanto:
+Suponemos que la probabilidad de que una carta sea introducida a la red neuronal es equivalente a la probabilidad de sacar esa carta en la baraja (1 jokers). Por tanto:
 
 | Dimensiones | Tipo  |
 |:-------:|:------|
-| Cada Valor   | 4\54 |
-| Cada Palo    | 13\54 |
-| Joker   | 2\54  |
+| Cada Valor   | $4/53$ |
+| Cada Palo    | $13/53$ |
+| Joker   | $1/53$  |
 
 : Probabilidad de obtener cada característica en una carta de una baraja. {#tbl-prob-features}
 
@@ -365,25 +372,210 @@ F1_{\text{samples}} = \frac{260 \cdot 0{,}2 + 5 \cdot \tfrac{2}{19}}{265} \appro
 $$    
 
 El modelo deberá superar la mejor de estas lineas base, es decir, $\operatorname{F1_{samples}} = 0{,}198$
+
+{{< pagebreak >}}
+
 # Decisiones de arquitectura {#sec-arquitectura}
 
-<!--
-2a. Nº de capas y por qué: tabla capa / forma de salida / nº parámetros / campo receptivo.
-2b. Modificaciones respecto al modelo base y por qué (cada una con su evidencia en @sec-resultados).
-2c. Justificación de la función de pérdida, el optimizador y las métricas.
--->
+## Arquitectura del modelo base {#sec-arquitectura-base}
+
+Para el modelo base creamos una red simple: 5 bloques convolucionales formados por una capa de convolución seguida de un `MaxPooling` y al final un `Linear` que conecta el vector aplanado a 18 neuronas para predecir las probabilidades de cada etiqueta. 
+
+Decisiones de diseño:
+
+- **Primera convolución de $7\times7$:** Captura más contexto espacial de la imagen original desde la primera capa. Como solo tiene 3 canales de entrada, su coste es bajo (888 parámetros).
+- **5 bloques convolucionales:** En el diseño base se utilizan 5 bloques convolucionales para conseguir un receptive field que cubra toda la imagen y porque el % de los parámetros de la red que se encuentran en la capa densa es menor. Con 4 bloques, `Flatten` = $14\cdot 14\cdot 48=9408$, `Linear` = $18\cdot 9408 + 18 = 169362$ y $92.1\%$ de paramétros de la red.
+- **MaxPooling:** Se utiliza debido a que es invariante a la traslación en pequeña escala. Esto es útil ya que los símbolos de los palos o los números de las cartas no están siempre en la misma posición.
+- **Patrón Conv → ReLU → Pool:** Divide la resolución entre 2 y duplica los canales. La red extrae características cada vez más complejas mientras reduce el coste computacional.
+- La salida son logits, sin sigmoide. Se utilizará `BCEWithLogitsLoss`. 
+
+
+::: {#tbl-arquitectura-base tbl-pos="H"}
+
+```{=latex}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l c c c c c r c c}
+\toprule
+Capa & Kernel & $s$ & $p$ & Filtros & Salida ($H\times W\times C$) & Parámetros & $j$ & RF \\
+\midrule
+Entrada     & --          & -- & -- & -- & $224\times224\times3$  & --     & 1  & 1  \\
+\midrule
+Conv + ReLU & $7\times7$  & 1  & 3  & 6  & $224\times224\times6$  & 888    & 1  & 7  \\
+MaxPool     & $2\times2$  & 2  & 0  & -- & $112\times112\times6$  & --     & 2  & 8  \\
+\midrule
+Conv + ReLU & $3\times3$  & 1  & 1  & 12 & $112\times112\times12$ & 660    & 2  & 12 \\
+MaxPool     & $2\times2$  & 2  & 0  & -- & $56\times56\times12$   & --     & 4  & 14 \\
+\midrule
+Conv + ReLU & $3\times3$  & 1  & 1  & 24 & $56\times56\times24$   & 2.616  & 4  & 22 \\
+MaxPool     & $2\times2$  & 2  & 0  & -- & $28\times28\times24$   & --     & 8  & 26 \\
+\midrule
+Conv + ReLU & $3\times3$  & 1  & 1  & 48 & $28\times28\times48$   & 10.416 & 8  & 42 \\
+MaxPool     & $2\times2$  & 2  & 0  & -- & $14\times14\times48$   & --     & 16 & 50 \\
+\midrule
+Conv + ReLU & $3\times3$  & 1  & 1  & 96 & $14\times14\times96$   & 41.568 & 16 & 82 \\
+MaxPool     & $2\times2$  & 2  & 0  & -- & $7\times7\times96$     & --     & 32 & 98 \\
+\midrule
+Flatten     & --          & -- & -- & -- & $4704$                 & --     & -- & 98 \\
+Linear      & --          & -- & -- & -- & $18$                   & 84.690 & -- & Toda \\
+\midrule
+\textbf{Total} & & & & &                                 & \textbf{140.838} & & \\
+\bottomrule
+\end{tabular}
+```
+
+Arquitectura del modelo base. $s$: stride; $p$: padding; $j$: salto acumulado; RF: lado del campo receptivo en píxeles, calculado con $r_\ell = r_{\ell-1} + (k_\ell - 1)\,j_{\ell-1}$ y $j_\ell = j_{\ell-1}\,s_\ell$ [@araujo2019].
+
+:::
+
+En la capa `Linear`, cada una de las 18 salidas está conectada a las $7\times 7\times 96 = 4704$ entradas del *feature map* aplanado. Al aplicar la fórmula tratando la capa densa como un kernel de $7\times7$ daría $98 + (7-1)\cdot 32 = 290$ píxeles, más que los 224 de la imagen: el campo receptivo queda limitado por el tamaño de la entrada.
+
+Podemos observar que el `{python} f"{84690 / 140838 * 100:.2f}%"` de los parámetros se encuentran en la capa `Linear`. Esta capa es la más propensa al sobreajuste, en futuros modelos se utilizarán herramientas para tratar esto si llega a causar un problema.  
+
+## Función de pérdida: `BCELoss` frente a `BCEWithLogitsLoss` {#sec-funcion-perdida}
+
+Contamos con un vector $y\in\{0,1\}^{18}$, y queremos determinar que features (dimensiones) están presentes en la imagen. Cada etiqueta se trata como un problema binario independiente, y se compara con su valor real mediante la **entropía cruzada binaria**:
+
+$$
+\mathcal{L} = -\big[\,y\log p + (1-y)\log(1-p)\,\big],
+\qquad p = \sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+Tanto `BCELoss` como `BCEWithLogitsLoss` calculan esto, pero lo hacen de forma diferente. 
+
+Consideremos el caso $z = -110$ e $y = 1$. La pérdida matemática real es:
+
+$$
+\begin{aligned}
+\mathcal{L}
+&= -\log p
+= -\log\sigma(z)
+= -\log\left(\frac{1}{1+e^{-z}}\right) \\[6pt]
+&= \log(1+e^{-z})
+= \log(1+e^{110}) \\[6pt]
+&= \log\left(e^{110}(1+e^{-110})\right) \\[6pt]
+&= 110+\log(1+e^{-110})
+\approx 110
+\end{aligned}
+$$
+
+- **`BCELoss`** recibe la probabilidad $p$ después de aplicar la sigmoide. En este caso, su valor es demasiado pequeño para representarse en `float32`:
+
+    $$
+    \begin{aligned}
+    p &= \sigma(-110) \approx 1{,}69\cdot10^{-48}
+    \;\longrightarrow\; 0 \quad \text{en \texttt{float32}} \\[4pt]
+    \mathcal{L} &= -\log(0) = +\infty
+    \end{aligned}
+    $$
+
+    Para evitar pérdidas infinitas, `BCELoss` limita los valores de sus logaritmos a un mínimo de $-100$ [@pytorch_bceloss]. Por tanto, devuelve $\mathcal{L}=100$ en lugar del valor real, aproximadamente 110.
+
+- **`BCEWithLogitsLoss`** recibe directamente el logit $z$, sin aplicar previamente la sigmoide [@pytorch_bcewithlogits]. Combina ambas operaciones mediante una reformulación algebraica numéricamente estable:
+
+    $$
+    \mathcal{L}(z,y)
+    =
+    \max(z,0)-zy+\log(1+e^{-|z|})
+    $$
+
+    Para $z=-110$ e $y=1$:
+
+    $$
+    \begin{aligned}
+    \mathcal{L}
+    &= \max(-110,0)-(-110)\cdot 1
+    +\log(1+e^{-110}) \\[4pt]
+    &= 110+\log(1+e^{-110}) \\[4pt]
+    &\approx 110
+    \end{aligned}
+    $$
+
+    Esta reformulación evita calcular $e^{110}$, que produciría un desbordamiento en `float32`, y permite obtener una pérdida próxima al valor matemático real.
+
+Por tanto, **`BCEWithLogitsLoss` es numéricamente más estable**
 
 # Metodología y resultados {#sec-resultados}
 
 ## Protocolo experimental {#sec-protocolo}
 
-<!--
-- Uso de las particiones (qué se decide con validación, test usado una sola vez).
-- Preprocesado y data augmentation.
-- Reproducibilidad: semillas, nº de repeticiones, entorno (Colab, GPU, versiones).
--->
+Se parte de un dataset con 53 clases ($y\in \{0, \cdots, 52\}$), una por cada carta de la baraja de póker. 
 
-## Multietiqueta {#sec-res-multietiqueta}
+**Preprocesado**: 
+
+- **Reproducibilidad**: Todas las ejecuciones fijan la semilla de `random`, NumPy y PyTorch (CPU y GPU), del generador que baraja los *batches* y de cada proceso de carga. Todas las configuraciones se entrenan con las mismas tres semillas (42, 43 y 44), y se compara la media del mejor F1 de las tres ejecuciones (@sec-ruido)
+- **Transformación de etiquetas**: Cada etiqueta se convierte en un vector $y\in\{0,1\}^{18}$, en el que cada dimensión representa un valor, palo o si la carta es un *joker*. Esto se consigue haciendo uso del parámetro `target_transform` de `torchvision.datasets.ImageFolder`. 
+- **Normalización**: Utilizando un `DataLoader` auxiliar del conjunto de entrenamiento, se calcula la media y la desviación típica por canal, para su posterior uso. 
+- **Transformaciones**: Se crean dos transformaciones, `t_train` y `t_eval`, utilizando `v2.Compose`. Las transformaciones base solo incluyen la conversión de la imagen a tensor con `v2.ToImage()` y `v2.ToDtype()` y la normalización con `v2.Normalize()`.
+- **`DataLoaders`**: Se crean los `DataLoaders` de los tres conjuntos. Se utilizan los parámetros `num_workers=2`, para paralelizar la carga y preparación de los datos y `pin_memory` que permite transferencias CPU $\to$ GPU más eficientes. 
+
+**Modelo y Entrenamiento**: 
+
+- **Modelo**: Se crea una clase `CNNModel` que hereda de `nn.Module`, en la que se define la arquitectura del modelo y el `forward`. 
+- **Entrenamiento**: Durante el entrenamiento, se almacenan las estadísticas de interés para el posterior análisis en el diccionario `stats`. Para la pérdida, se calcula ponderada respecto al número de elementos del batch, para evitar dar demasiado peso a posibles batches con un número pequeño de elementos. Se utiliza *Adam* como optimizador. Se selecciona el modelo con mejor F1 samples en el conjunto de validación guardando su `state_dict()` para cargarlo antes del `return`. Una etiqueta estará activa si su probabilidad es $\geq \text{umbral}$, $0,5$ en el modelo base. 
+
+## Modelos {#sec-res-modelos}
+
+```{python}
+#| label: tbl-experimentos
+#| tbl-cap: "Experimentos realizados. El F1 es la media de las tres semillas; la mejor época se indica para cada semilla"
+#| echo: false
+exp = pd.read_csv("../results/modelo_base/resultados.csv")
+
+tabla = exp[["modelo", "cambio", "n_params", "lr", "augmentation", "mejor_epoca", "f1_valid"]].rename(columns={
+    "modelo": "Modelo", "cambio": "Cambio", "n_params": "Parámetros", "lr": "lr",
+    "augmentation": "Augmentation", "mejor_epoca": "Mejor época", "f1_valid": "F1 val.",
+})
+Markdown(tabla.to_markdown(index=False, floatfmt=".4f"))
+```
+
+### Modelo base {#sec-res-multietiqueta-base}
+
+El modelo base utiliza la arquitectura de @sec-arquitectura-base. 
+
+La única transformación aplicada es la normalización por canales. Luego se entrena utilizando *batches* de 32 elementos, con un *lr* de $0,001$ durante 20 *epochs*:
+
+![Pérdida en entrenamiento y validación media de las tres semillas; la banda indica ± una desviación típica.](../results/modelo_base/loss.png){#fig-base-loss fig-pos="H" width=85%}
+
+![F1 *samples* medio de las tres semillas en validación. La banda indica ± una desviación típica ](../results/modelo_base/f1-score.png){#fig-base-f1 fig-pos="H" width=85%}
+
+Mientras que la pérdida del conjunto de entrenamiento disminuye progresivamente durante las *epochs*, se puede observar que a partir de la *epoch* 5 la pérdida del conjunto de validación aumenta y el F1-score mejora lentamente. Esto ocurre porque, aunque el modelo acierta más etiquetas, también confía más en los fallos (por ejemplo, un fallo pasa de $0,4\to 0,01$), y esto lo penaliza mucho la *BCE*, mientras que el F1-score mejora poco (solo influye si es mayor o menor que el umbral). Esto es un claro indicio de sobreajuste o *overfitting*.
+
+![Matriz de confusión en validación (suma de las tres semillas, 795 predicciones; umbral 0,5).](../results/modelo_base/confusion_valid.png){#fig-base-matriz fig-pos="H"}
+
+La mayor parte de los errores del modelo son por combinaciones imposibles, 54 predicciones no activan ninguna etiqueta y 25 predicciones activan más de 1 dentro del mismo grupo, es decir, el $\approx 10\%$ de las predicciones son imposibles. Entre los palos, las confusiones entre cartas del mismo color son prácticamente inexistentes; las pocas que aparecen se dan entre palos de distinto color
+
+### Variabilidad entre ejecuciones {#sec-ruido}
+
+```{python}
+#| echo: false
+st = pd.read_csv("../results/modelo_base/stats.csv")
+sem = (st.groupby("semilla")[["best_f1_valid_epoch", "best_f1_valid"]]
+         .first().reset_index())
+f1_media = sem["best_f1_valid"].mean()
+f1_std = sem["best_f1_valid"].std()
+delta_min = 1 * f1_std
+```
+
+El resultado de un entrenamiento depende de factores aleatorios (inicialización de los pesos, orden de los *batches*). Para medir cuánto varía el F1 solo por azar, el modelo base se entrena con tres semillas distintas, sin cambiar nada más (@tbl-semillas y @fig-base-f1).
+
+```{python}
+#| label: tbl-semillas
+#| tbl-cap: "Mejor F1 *samples* en validación del modelo base con tres semillas."
+#| echo: false
+Markdown(sem.rename(columns={"semilla": "Semilla", "best_f1_valid_epoch": "Mejor época", "best_f1_valid": "F1 val."}).to_markdown(index=False, floatfmt=".4f"))
+```
+
+El modelo base obtiene un F1 de `{python} f"{f1_media:.4f}"` ± `{python} f"{f1_std:.4f}"`
+(media ± desviación típica). Como referencia, una sola imagen de validación que pasa de
+estar completamente mal a completamente bien cambia el F1 en $1/265 \approx 0{,}0038$.
+
+**Criterio de mejora.** Cada configuración se entrena con las mismas tres semillas, y un cambio se acepta si la media de su F1 supera la del modelo base en más de una desviación típica del modelo base, es decir, en más de `{python} f"{delta_min:.4f}"`. Además, se comprueba si el cambio mejora en cada una de las tres semillas.
+
+**Desempate.** Al estimarse con solo tres valores, el umbral es orientativo. Por tanto, si un cambio no supera el umbral, se mantiene el modelo más simple, salvo que reduzca claramente el problema que se buscaba solucionar (por ejemplo, que la pérdida de validación deje de crecer para el sobreajuste).
+
+
 
 <!--
 3a. Hiperparámetros y cómo se eligieron (tabla de experimentos en validación).
@@ -391,3 +583,5 @@ El modelo deberá superar la mejor de estas lineas base, es decir, $\operatornam
 3c. Gráficas: curvas de entrenamiento/validación, matriz de confusión, análisis de errores.
 Ejemplo de referencia cruzada: "como muestra @fig-curvas-multietiqueta".
 -->
+
+# Herramientas y referencias {#sec-herramientas-referencias}

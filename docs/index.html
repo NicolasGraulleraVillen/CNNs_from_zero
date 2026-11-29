@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Qué carta es? · CNN desde cero</title>
+  <meta name="description" content="Clasificador de cartas de póker con una red convolucional entrenada desde cero. Se ejecuta en tu navegador: la foto no sale de tu dispositivo.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🂡</text></svg>">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <p class="antetitulo">Visión por Computador · Práctica 2</p>
+    <h1>¿Qué carta es?</h1>
+    <p class="entradilla">
+      Una red convolucional de 141.000 parámetros, entrenada desde cero, que reconoce el valor y el palo
+      de una carta de póker. Se ejecuta entera en tu navegador: la foto no sale de tu dispositivo.
+    </p>
+  </header>
+
+  <main>
+    <section id="inicio" class="zona-subida" tabindex="0" aria-label="Subir una foto">
+      <div class="zona-contenido">
+        <div class="naipe-icono" aria-hidden="true"><span>?</span></div>
+        <p class="zona-titulo">Arrastra una foto de una carta</p>
+        <p class="zona-sub">o pégala con Ctrl+V</p>
+        <div class="botones">
+          <label class="boton primario">
+            Elegir foto
+            <input id="archivo" type="file" accept="image/*" hidden>
+          </label>
+          <label class="boton camara">
+            Hacer foto
+            <input id="camara" type="file" accept="image/*" capture="environment" hidden>
+          </label>
+        </div>
+      </div>
+      <p id="estado-modelo" class="estado">Cargando el modelo…</p>
+    </section>
+
+    <section id="trabajo" class="trabajo" hidden>
+      <div class="editor">
+        <div class="editor-cabecera">
+          <h2>1 · Marca las esquinas de la carta</h2>
+          <p class="ayuda">
+            Arrastra los cuatro puntos hasta las esquinas de la carta. El punto
+            <span class="punto-ej">1</span> va en la esquina de <strong>arriba a la izquierda</strong>
+            (con la carta derecha).
+          </p>
+        </div>
+        <div id="lienzo-contenedor" class="lienzo-contenedor">
+          <canvas id="lienzo"></canvas>
+        </div>
+        <div class="botones editor-botones">
+          <button id="girar" class="boton" type="button" title="Gira el orden de las esquinas 90°">↻ Girar 90°</button>
+          <button id="completa" class="boton" type="button">Imagen completa</button>
+          <button id="otra" class="boton" type="button">Otra foto</button>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <h2>2 · Resultado</h2>
+        <div class="resultado">
+          <div id="naipe" class="naipe" aria-live="polite">
+            <span class="indice arriba"><b id="naipe-valor">–</b><i id="naipe-palo"></i></span>
+            <span id="naipe-centro" class="centro"></span>
+            <span class="indice abajo"><b id="naipe-valor2">–</b><i id="naipe-palo2"></i></span>
+          </div>
+          <div class="resultado-texto">
+            <p id="nombre" class="nombre">—</p>
+            <p id="detalle" class="detalle"></p>
+          </div>
+        </div>
+
+        <div class="probabilidades">
+          <div>
+            <h3>Valor</h3>
+            <ol id="barras-valor" class="barras"></ol>
+          </div>
+          <div>
+            <h3>Palo</h3>
+            <ol id="barras-palo" class="barras"></ol>
+          </div>
+        </div>
+
+        <figure class="vista-red">
+          <canvas id="vista" width="224" height="224"></canvas>
+          <figcaption>Lo que ve la red: la carta enderezada y estirada a 224 × 224, como en el entrenamiento.</figcaption>
+        </figure>
+      </aside>
+    </section>
+
+    <section class="notas">
+      <h2>Para que funcione bien</h2>
+      <ul>
+        <li><strong>Marca la carta con precisión.</strong> La red se entrenó con imágenes en las que la carta ocupa toda la foto, así que necesita la carta recortada y derecha.</li>
+        <li><strong>Buena luz y sin reflejos.</strong> Los brillos pueden tapar los números de las esquinas.</li>
+        <li><strong>Sus puntos débiles:</strong> confunde a veces tréboles con picas y corazones con diamantes, y cartas numéricas parecidas (del 3 al 9).</li>
+      </ul>
+      <p>
+        En el conjunto de test (265 imágenes) obtiene un F1 <em>samples</em> de 0,977. Con fotos propias, el resultado
+        depende de lo parecidas que sean a las del dataset de entrenamiento.
+      </p>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>
+      Nicolás Graullera Villén, Eduardo Yánez, Qunjie Ye y Diego Herranz ·
+      <a href="memoria.pdf">Memoria (PDF)</a> ·
+      <a href="https://github.com/NicolasGraulleraVillen/CNNs_from_zero">Código en GitHub</a>
+    </p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

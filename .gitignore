@@ -10,3 +10,10 @@ memoria/*.tex
 memoria/*_files/
 memoria/*.log
 memoria/*.aux
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.pyc

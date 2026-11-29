@@ -1,0 +1,158 @@
+{
+ "entrada": [
+  3,
+  224,
+  224
+ ],
+ "mu": [
+  0.77854933,
+  0.73099903,
+  0.70493712
+ ],
+ "sigma": [
+  0.30614122,
+  0.33595354,
+  0.34227732
+ ],
+ "etiquetas": [
+  "ace",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "jack",
+  "queen",
+  "king",
+  "joker",
+  "clubs",
+  "diamonds",
+  "hearts",
+  "spades"
+ ],
+ "n_pesos": 140838,
+ "capas": [
+  {
+   "tipo": "conv_bn_relu_pool",
+   "w": {
+    "nombre": "conv0.w",
+    "forma": [
+     6,
+     3,
+     7,
+     7
+    ],
+    "offset": 0
+   },
+   "b": {
+    "nombre": "conv0.b",
+    "forma": [
+     6
+    ],
+    "offset": 882
+   }
+  },
+  {
+   "tipo": "conv_bn_relu_pool",
+   "w": {
+    "nombre": "conv1.w",
+    "forma": [
+     12,
+     6,
+     3,
+     3
+    ],
+    "offset": 888
+   },
+   "b": {
+    "nombre": "conv1.b",
+    "forma": [
+     12
+    ],
+    "offset": 1536
+   }
+  },
+  {
+   "tipo": "conv_bn_relu_pool",
+   "w": {
+    "nombre": "conv2.w",
+    "forma": [
+     24,
+     12,
+     3,
+     3
+    ],
+    "offset": 1548
+   },
+   "b": {
+    "nombre": "conv2.b",
+    "forma": [
+     24
+    ],
+    "offset": 4140
+   }
+  },
+  {
+   "tipo": "conv_bn_relu_pool",
+   "w": {
+    "nombre": "conv3.w",
+    "forma": [
+     48,
+     24,
+     3,
+     3
+    ],
+    "offset": 4164
+   },
+   "b": {
+    "nombre": "conv3.b",
+    "forma": [
+     48
+    ],
+    "offset": 14532
+   }
+  },
+  {
+   "tipo": "conv_bn_relu_pool",
+   "w": {
+    "nombre": "conv4.w",
+    "forma": [
+     96,
+     48,
+     3,
+     3
+    ],
+    "offset": 14580
+   },
+   "b": {
+    "nombre": "conv4.b",
+    "forma": [
+     96
+    ],
+    "offset": 56052
+   }
+  },
+  {
+   "tipo": "linear",
+   "w": {
+    "nombre": "fc.w",
+    "forma": [
+     18,
+     4704
+    ],
+    "offset": 56148
+   },
+   "b": {
+    "nombre": "fc.b",
+    "forma": [
+     18
+    ],
+    "offset": 140820
+   }
+  }
+ ]
+}

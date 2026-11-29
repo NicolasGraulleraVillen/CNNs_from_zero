@@ -1,4 +1,4 @@
 id,modelo,cambio,n_params,batchnorm,dropout,normalización,augmentation,batch_size,optimizador,lr,weight_decay,epochs,semillas,perdida,pos_weight,umbral,mejor_epoca,f1_valid,loss_train,loss_valid
 1,Modelo base,-,140838,False,0.0,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,0.5,"15, 17, 15",0.9350104821802936,,
-2,Modelo base,Decodificación argmax por grupo,140838,False,0.0,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,argmax,"16, 14, 18",0.9515723270440252,,
-3,Modelo base,BatchNorm + Dropout 0.5,141024,True,0.5,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,argmax,"14, 19, 13",0.979874213836478,,
+2,Modelo argmax,Decodificación argmax por grupo,140838,False,0.0,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,argmax,"16, 14, 18",0.9515723270440252,,
+3,Modelo argmax + Bn y Dropout,BatchNorm + Dropout 0.5,141024,True,0.5,True,-,32,Adam,0.001,0.0,20,"42, 43, 44",BCEWithLogits,,argmax,"14, 19, 13",0.979874213836478,,

@@ -16,6 +16,7 @@
       Una red convolucional de 141.000 parámetros, entrenada desde cero, que reconoce el valor y el palo
       de una carta de póker. Se ejecuta entera en tu navegador: la foto no sale de tu dispositivo.
     </p>
+    <p class="enlace-como"><a href="#como">¿Cómo funciona por dentro? ↓</a></p>
   </header>
 
   <main>
@@ -88,6 +89,209 @@
           <figcaption>Lo que ve la red: la carta enderezada y estirada a 224 × 224, como en el entrenamiento.</figcaption>
         </figure>
       </aside>
+    </section>
+
+
+    <section id="como" class="como" aria-labelledby="como-titulo">
+      <header class="como-cabecera">
+        <p class="antetitulo">Cómo funciona por dentro</p>
+        <h2 id="como-titulo">El viaje de una imagen por la red</h2>
+        <p class="entradilla">
+          Esto es, paso a paso, lo que hace la red con <strong id="como-fuente">la carta de ejemplo</strong>.
+          No son ilustraciones: todo se calcula ahora mismo con el modelo real. Pasa el ratón por encima de los mapas
+          para ver qué parte de la imagen mira cada neurona.
+        </p>
+      </header>
+
+      <figure class="arq-fig">
+        <div id="arq" class="arq"></div>
+        <figcaption>
+          La arquitectura completa. Cada bloque aplica una convolución, BatchNorm, ReLU y un <em>max pooling</em>
+          de 2×2: el tamaño se reduce a la mitad y el número de canales se duplica. Pulsa un bloque para ir a su paso.
+        </figcaption>
+      </figure>
+
+      <article id="paso-entrada" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">1</p>
+          <h3>La imagen son números</h3>
+          <p>
+            Para la red, una foto en color de 224 × 224 píxeles son tres tablas de números, una por canal
+            (rojo, verde y azul), con valores entre 0 y 255. En total, 150.528 números.
+          </p>
+          <p>
+            Antes de entrar se normalizan: a cada canal se le resta su media y se divide por su desviación
+            típica, calculadas en las imágenes de entrenamiento. Así todos los valores quedan en una escala
+            parecida, alrededor de 0, y el entrenamiento es más estable.
+          </p>
+          <dl class="datos">
+            <dt>Media (R · G · B)</dt><dd id="p1-mu"></dd>
+            <dt>Desv. típica</dt><dd id="p1-sigma"></dd>
+          </dl>
+        </div>
+        <div class="paso-visual">
+          <div class="canales">
+            <figure><canvas id="p1-entrada" width="224" height="224"></canvas><figcaption>Entrada</figcaption></figure>
+            <span class="igual" aria-hidden="true">=</span>
+            <figure><canvas id="p1-r" class="sondeable" width="224" height="224"></canvas><figcaption>Rojo</figcaption></figure>
+            <figure><canvas id="p1-g" class="sondeable" width="224" height="224"></canvas><figcaption>Verde</figcaption></figure>
+            <figure><canvas id="p1-b" class="sondeable" width="224" height="224"></canvas><figcaption>Azul</figcaption></figure>
+          </div>
+        </div>
+      </article>
+
+      <article id="paso-filtros" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">2</p>
+          <h3>Convolución: buscar patrones</h3>
+          <p>
+            La primera capa tiene 6 <strong>filtros</strong> de 7 × 7 píxeles. Cada filtro se desliza por toda la
+            imagen y, en cada posición, multiplica sus pesos por los píxeles que tiene debajo y lo suma todo.
+            El resultado es un <strong>mapa de activación</strong>: alto donde la imagen se parece al patrón del filtro.
+          </p>
+          <p>
+            Los filtros no se programan a mano: sus 882 pesos se aprenden durante el entrenamiento. Arriba los ves
+            como imágenes; abajo, lo que produce cada uno con esta carta.
+          </p>
+        </div>
+        <div class="paso-visual">
+          <div class="filtros-fila">
+            <span class="rotulo">Filtros aprendidos</span>
+            <div id="p2-filtros" class="filtros"></div>
+          </div>
+          <div class="conv-demo">
+            <figure class="entrada-demo">
+              <canvas id="p2-entrada" width="224" height="224"></canvas>
+              <figcaption>El filtro solo mira el recuadro</figcaption>
+            </figure>
+            <div id="p2-mapas" class="mapas-6"></div>
+          </div>
+          <p class="leyenda"><span class="escala seq"></span> activación baja → alta (cada mapa en su escala)</p>
+        </div>
+      </article>
+
+      <article id="paso-relu" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">3</p>
+          <h3>ReLU y <em>max pooling</em></h3>
+          <p>
+            <strong>ReLU</strong> deja los valores positivos y convierte los negativos en 0: la neurona
+            "se enciende" solo si encuentra su patrón. Sin esta no linealidad, apilar capas sería equivalente a
+            tener una sola.
+          </p>
+          <p>
+            El <strong><em>max pooling</em></strong> divide el mapa en grupos de 2 × 2 y se queda con el máximo de cada uno.
+            Reduce el tamaño a la mitad y hace que la red tolere pequeños desplazamientos del patrón.
+          </p>
+          <figure class="recorte-fig">
+            <canvas id="p3-recorte" width="160" height="160"></canvas>
+            <figcaption id="p3-texto"></figcaption>
+          </figure>
+        </div>
+        <div class="paso-visual">
+          <div class="relu-pool">
+            <figure><div id="p3-antes" class="rejilla"></div><figcaption>Tras la convolución</figcaption></figure>
+            <span class="flecha-paso" aria-hidden="true">ReLU<br>→</span>
+            <figure><div id="p3-relu" class="rejilla"></div><figcaption>Negativos a 0</figcaption></figure>
+            <span class="flecha-paso" aria-hidden="true">Pool<br>→</span>
+            <figure><div id="p3-pool" class="rejilla"></div><figcaption>Máximo de cada 2×2</figcaption></figure>
+          </div>
+          <p class="leyenda"><span class="escala div"></span> negativo · 0 · positivo</p>
+        </div>
+      </article>
+
+      <article id="paso-bloques" class="paso ancho">
+        <div class="paso-texto">
+          <p class="num-paso">4</p>
+          <h3>Capa a capa, patrones más grandes</h3>
+          <p>
+            Cada bloque repite lo mismo sobre la salida del anterior. Como los mapas son cada vez más pequeños,
+            cada neurona ve una zona mayor de la imagen original: su <strong>campo receptivo</strong>. Las primeras
+            capas detectan bordes y manchas de color; las últimas responden a partes enteras de la carta, como
+            los números de las esquinas o la forma de los palos.
+          </p>
+          <p id="p4-resumen" class="nota-chica"></p>
+        </div>
+        <div class="paso-visual">
+          <div id="p4-tabs" class="pestanas" role="tablist" aria-label="Bloque"></div>
+          <div class="bloques-demo">
+            <figure class="entrada-demo">
+              <canvas id="p4-entrada" width="224" height="224"></canvas>
+              <figcaption>Zona que ve la neurona bajo el ratón</figcaption>
+            </figure>
+            <div id="p4-mapas" class="mapas-grid"></div>
+          </div>
+          <p class="leyenda"><span class="escala seq"></span> activación baja → alta (cada mapa en su escala; ordenados de más a menos activos)</p>
+        </div>
+      </article>
+
+      <article id="paso-rf" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">5</p>
+          <h3>Cuánto ve cada neurona</h3>
+          <p>
+            El campo receptivo crece de 8 a 98 píxeles a lo largo de los cinco bloques. Una neurona del último bloque
+            ya abarca casi media carta, y la capa lineal, que conecta con todas, ve la imagen entera.
+          </p>
+          <p class="nota-chica">Calculado con r<sub>ℓ</sub> = r<sub>ℓ−1</sub> + (k<sub>ℓ</sub> − 1)·j<sub>ℓ−1</sub>, donde k es el tamaño del filtro y j el salto acumulado.</p>
+        </div>
+        <div class="paso-visual rf">
+          <canvas id="p4-rf" width="224" height="224"></canvas>
+          <div id="p4-rf-grafico"></div>
+        </div>
+      </article>
+
+      <article id="paso-logits" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">6</p>
+          <h3>De 4.704 números a 18 respuestas</h3>
+          <p>
+            Los 96 mapas finales de 7 × 7 se <strong>aplanan</strong> en un vector de 4.704 números. Una capa
+            <strong>lineal</strong> los combina con sus pesos para dar 18 valores, llamados <em>logits</em>:
+            14 para el valor (incluido el joker) y 4 para el palo.
+          </p>
+          <p>
+            La <strong>sigmoide</strong> convierte cada logit en una probabilidad entre 0 y 1, de forma independiente:
+            un logit muy positivo da casi 100 %; uno muy negativo, casi 0 %.
+          </p>
+        </div>
+        <div class="paso-visual dos">
+          <figure><div id="p5-logits"></div><figcaption>Logits (antes de la sigmoide)</figcaption></figure>
+          <figure><div id="p5-sigmoide"></div><figcaption>σ(z) = 1 / (1 + e<sup>−z</sup>)</figcaption></figure>
+        </div>
+      </article>
+
+      <article id="paso-decision" class="paso">
+        <div class="paso-texto">
+          <p class="num-paso">7</p>
+          <h3>La decisión, y por qué</h3>
+          <p>
+            Para que la respuesta sea siempre una carta posible, se elige el valor más probable entre los 14 y el palo
+            más probable entre los 4. Si gana el joker, la carta no lleva palo.
+          </p>
+          <p id="p6-texto"></p>
+          <p class="nota-chica">
+            A la derecha, los mapas del último bloque que más empujan hacia la respuesta: su activación multiplicada
+            por los pesos que la capa lineal les asigna para esa salida.
+          </p>
+        </div>
+        <div class="paso-visual dos">
+          <div><h4 id="p6-valor-titulo">Valor</h4><div id="p6-valor" class="contrib"></div></div>
+          <div><h4 id="p6-palo-titulo">Palo</h4><div id="p6-palo" class="contrib"></div></div>
+        </div>
+      </article>
+
+      <article class="paso">
+        <div class="paso-texto">
+          <h3>¿Dónde están los 141.024 parámetros?</h3>
+          <p>
+            Las convoluciones reutilizan los mismos pesos en toda la imagen, así que tienen pocos. La capa lineal,
+            que conecta cada uno de los 4.704 números con las 18 salidas, concentra el 60 %. Por eso es la parte
+            más propensa al sobreajuste, y por eso el Dropout se aplica justo antes de ella.
+          </p>
+        </div>
+        <div class="paso-visual"><div id="parametros"></div></div>
+      </article>
     </section>
 
     <section class="notas">

@@ -4,7 +4,8 @@ Clasificación de cartas de póker con una red convolucional pequeña entrenada 
 En lugar de tratar el problema como 53 clases, la red predice un vector **multietiqueta** de 18
 dimensiones: el valor (A–K), el palo (♣ ♦ ♥ ♠) y si la carta es un *joker*.
 
-**[Pruébalo en el navegador →](https://nicolasgraulleravillen.github.io/CNNs_from_zero/)**
+**[Pruébalo en el navegador →](https://nicolasgraulleravillen.github.io/CNNs_from_zero/)** · **[Lee la memoria (PDF) →](docs/memoria.pdf)**
+
 El modelo se ejecuta entero en tu navegador, en JavaScript y sin dependencias: la foto no sale de tu dispositivo.
 
 Práctica 2 de Visión por Computador (2026). Autores: Nicolás Graullera Villén, Eduardo Yánez,

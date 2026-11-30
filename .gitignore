@@ -17,3 +17,6 @@ memoria/*.aux
 .DS_Store
 Thumbs.db
 *.pyc
+
+# Enunciado de la práctica (documento del profesor, no se publica)
+Enunciado P2.pdf

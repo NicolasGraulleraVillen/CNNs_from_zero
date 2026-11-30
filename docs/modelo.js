@@ -90,27 +90,45 @@ export function normalizar(pixeles, canales, mu, sigma) {
 
 /** Ejecuta la red y devuelve las 18 probabilidades (sigmoide de cada logit). */
 export function predecir(modelo, entrada) {
+  return ejecutar(modelo, entrada, null).probs;
+}
+
+/**
+ * Igual que `predecir`, pero guarda todo el recorrido de la imagen para poder enseñarlo:
+ * - bloques[i].conv: salida de Conv+BatchNorm (antes de ReLU), C × H × W
+ * - bloques[i].salida: salida tras ReLU y MaxPool, C × H/2 × W/2
+ * - logits y probs: las 18 salidas antes y después de la sigmoide
+ */
+export function predecirDetallado(modelo, entrada) {
+  const reg = { entrada, bloques: [] };
+  const r = ejecutar(modelo, entrada, reg);
+  return { ...reg, logits: r.logits, probs: r.probs };
+}
+
+function ejecutar(modelo, entrada, reg) {
   let x = entrada, C = 3, H = TAM, W = TAM;
+  let logits = null;
   for (const capa of modelo.capas) {
     if (capa.tipo === "conv_bn_relu_pool") {
       const [O, , k] = capa.w.forma;
-      x = convolucion(x, C, H, W, capa.w.datos, capa.b.datos, O, k);
-      x = reluPool(x, O, H, W);
+      const conv = convolucion(x, C, H, W, capa.w.datos, capa.b.datos, O, k);
+      x = reluPool(conv, O, H, W);
+      if (reg) reg.bloques.push({ conv, salida: x, C: O, H, W, k });
       C = O; H >>= 1; W >>= 1;
     } else {
       const [O, I] = capa.w.forma;
       const w = capa.w.datos, b = capa.b.datos;
-      const z = new Float32Array(O);
+      logits = new Float32Array(O);
       for (let o = 0; o < O; o++) {
         let acc = b[o];
         const fila = o * I;
         for (let i = 0; i < I; i++) acc += w[fila + i] * x[i];
-        z[o] = 1 / (1 + Math.exp(-acc));
+        logits[o] = acc;
       }
-      x = z;
     }
   }
-  return x;
+  const probs = logits.map((z) => 1 / (1 + Math.exp(-z)));
+  return { logits, probs };
 }
 
 /** Decodificación argmax por grupos, igual que en la memoria. */

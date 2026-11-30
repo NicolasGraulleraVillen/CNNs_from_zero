@@ -1,4 +1,6 @@
-import { cargarModelo, preprocesar, predecir, decodificar, TAM } from "./modelo.js";
+import { cargarModelo, preprocesar, predecirDetallado, decodificar, normalizar, TAM } from "./modelo.js";
+import { explicar, dibujarArquitectura } from "./explicacion.js";
+import { cartaEjemplo } from "./ejemplo.js";
 
 const VALORES = {
   ace: ["A", "As"], two: ["2", "Dos"], three: ["3", "Tres"], four: ["4", "Cuatro"],
@@ -23,7 +25,7 @@ cargarModelo("modelo")
   .then((m) => {
     estado.modelo = m;
     $("estado-modelo").textContent = "Modelo listo · 550 KB";
-    if (estado.img) clasificar();
+    if (estado.img) clasificar(); else explicarEjemplo();
   })
   .catch((e) => {
     console.error(e);
@@ -240,8 +242,9 @@ function clasificar() {
   $("naipe").classList.add("cargando");
   // Deja que el navegador pinte antes de ejecutar la red (~0,2 s)
   setTimeout(() => {
-    const probs = predecir(estado.modelo, x);
-    mostrar(probs);
+    const det = predecirDetallado(estado.modelo, x);
+    mostrar(det.probs);
+    explicar(estado.modelo, det, vista, "tu foto");
     $("naipe").classList.remove("cargando");
   }, 30);
 }
@@ -294,4 +297,15 @@ function barras(lista, items, ganador, n) {
 function pct(p) {
   const v = p * 100;
   return v >= 99.95 ? ">99,9 %" : v < 0.05 ? "<0,1 %" : `${v.toFixed(1).replace(".", ",")} %`;
+}
+
+// ---------------------------------------------------------------- explicación
+dibujarArquitectura();
+
+function explicarEjemplo() {
+  const c = cartaEjemplo();
+  const vista = c.getContext("2d").getImageData(0, 0, TAM, TAM).data;
+  const m = estado.modelo;
+  const det = predecirDetallado(m, normalizar(vista, 4, m.mu, m.sigma));
+  explicar(m, det, new Uint8ClampedArray(vista), "una carta de ejemplo dibujada por la página (sube tu foto para ver su recorrido)");
 }

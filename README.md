@@ -86,6 +86,7 @@ La entrada se normaliza con la media y la desviación típica por canal del conj
   máxima de ~10⁻⁶ y el mismo F1 en test.
 - Permite marcar las cuatro esquinas de la carta en una foto. La carta se endereza (homografía) y se estira
   a 224 × 224, como las imágenes del dataset.
+- Incluye una sección **«Cómo funciona por dentro»** que sigue el recorrido real de la imagen por la red: canales y normalización, filtros aprendidos y mapas de activación, ReLU y *max pooling* con valores reales, los mapas de los cinco bloques con su campo receptivo, logits y sigmoide, y qué mapas finales empujan hacia la respuesta. Se calcula en el momento con el modelo, para una carta de ejemplo o para tu foto.
 - `docs/modelo/` contiene los pesos (550 KB). Se regeneran con `python scripts/exportar_modelo_web.py`.
 
 ## Licencia

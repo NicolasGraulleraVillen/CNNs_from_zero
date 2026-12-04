@@ -1,5 +1,5 @@
 import { cargarModelo, preprocesar, predecirDetallado, decodificar, normalizar, TAM } from "./modelo.js";
-import { explicar, dibujarArquitectura } from "./explicacion.js";
+import { explicar, dibujarArquitectura, renderizarFormulas } from "./explicacion.js";
 import { cartaEjemplo } from "./ejemplo.js";
 
 const VALORES = {
@@ -15,7 +15,7 @@ const PALOS = {
 const LADO_MAX = 1600;   // las fotos grandes se reducen a este lado máximo
 const RADIO_PUNTO = 13;  // px CSS
 const MARGEN = 18;       // px CSS alrededor de la imagen, para que los puntos no se corten
-const COLORES = ["#1f5c45", "#1d1c1a", "#1d1c1a", "#1d1c1a"];
+const COLORES = ["#1f4e79", "#1c2430", "#1c2430", "#1c2430"];
 
 const $ = (id) => document.getElementById(id);
 const estado = { modelo: null, img: null, esquinas: null, arrastrando: -1, escala: 1, pendiente: false };
@@ -300,6 +300,7 @@ function pct(p) {
 }
 
 // ---------------------------------------------------------------- explicación
+renderizarFormulas();
 dibujarArquitectura();
 
 function explicarEjemplo() {
@@ -307,5 +308,5 @@ function explicarEjemplo() {
   const vista = c.getContext("2d").getImageData(0, 0, TAM, TAM).data;
   const m = estado.modelo;
   const det = predecirDetallado(m, normalizar(vista, 4, m.mu, m.sigma));
-  explicar(m, det, new Uint8ClampedArray(vista), "una carta de ejemplo dibujada por la página (sube tu foto para ver su recorrido)");
+  explicar(m, det, new Uint8ClampedArray(vista), "una carta de ejemplo dibujada por la página (sube una foto para usar la tuya)");
 }

@@ -51,6 +51,12 @@ def main():
         capas.append({"tipo": "conv_bn_relu_pool",
                       "w": anadir(f"conv{i}.w", w * esc[:, None, None, None]),
                       "b": anadir(f"conv{i}.b", b)})
+    # Parámetros originales de BatchNorm, para explicar el plegado en la web
+    bn = [{"gamma": sd[f"bns.{i}.weight"].round(6).tolist(),
+           "beta": sd[f"bns.{i}.bias"].round(6).tolist(),
+           "media": sd[f"bns.{i}.running_mean"].round(6).tolist(),
+           "var": sd[f"bns.{i}.running_var"].round(6).tolist()} for i in range(5)]
+
     capas.append({"tipo": "linear",
                   "w": anadir("fc.w", sd["fc1.weight"]),
                   "b": anadir("fc.b", sd["fc1.bias"])})
@@ -61,7 +67,8 @@ def main():
             f.write(t.tobytes())
     with open(os.path.join(SALIDA, "modelo.json"), "w", encoding="utf-8") as f:
         json.dump({"entrada": [3, 224, 224], "mu": MU, "sigma": SIGMA,
-                   "etiquetas": ETIQUETAS, "n_pesos": offset, "capas": capas},
+                   "etiquetas": ETIQUETAS, "n_pesos": offset, "capas": capas,
+                   "batchnorm": bn, "eps": EPS},
                   f, indent=1, ensure_ascii=False)
     print(f"{offset} pesos ({offset * 4 / 1024:.0f} KB) → {SALIDA}/")
 

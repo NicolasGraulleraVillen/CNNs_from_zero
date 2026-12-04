@@ -3,319 +3,505 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>¿Qué carta es? · CNN desde cero</title>
-  <meta name="description" content="Clasificador de cartas de póker con una red convolucional entrenada desde cero. Se ejecuta en tu navegador: la foto no sale de tu dispositivo.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🂡</text></svg>">
+  <title>Una CNN por dentro · Clasificación de cartas</title>
+  <meta name="description" content="Una red convolucional entrenada desde cero, explicada paso a paso: cada fórmula de los apuntes calculada con los números reales del modelo y de tu foto.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='10' width='56' height='80' rx='8' fill='white' stroke='%231d2733' stroke-width='5'/><text x='50' y='64' font-size='40' text-anchor='middle' fill='%231d2733'>♠</text></svg>">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
   <header class="cabecera">
-    <p class="antetitulo">Visión por Computador · Práctica 2</p>
-    <h1>¿Qué carta es?</h1>
+    <p class="sobretitulo">Visión por Computador · Práctica 2 · 2026</p>
+    <h1>Una CNN por dentro</h1>
     <p class="entradilla">
-      Una red convolucional de 141.000 parámetros, entrenada desde cero, que reconoce el valor y el palo
-      de una carta de póker. Se ejecuta entera en tu navegador: la foto no sale de tu dispositivo.
+      Una red convolucional de 141.024 parámetros, entrenada desde cero, que reconoce el valor y el palo de una
+      carta de póker, explicada paso a paso.
     </p>
-    <p class="enlace-como"><a href="#como">¿Cómo funciona por dentro? ↓</a></p>
+    <p class="meta">
+      Nicolás Graullera Villén, Eduardo Yánez, Qunjie Ye y Diego Herranz ·
+      <a href="memoria.pdf">Memoria (PDF)</a> ·
+      <a href="https://github.com/NicolasGraulleraVillen/CNNs_from_zero">Código</a>
+    </p>
   </header>
 
   <main>
-    <section id="inicio" class="zona-subida" tabindex="0" aria-label="Subir una foto">
-      <div class="zona-contenido">
-        <div class="naipe-icono" aria-hidden="true"><span>?</span></div>
-        <p class="zona-titulo">Arrastra una foto de una carta</p>
-        <p class="zona-sub">o pégala con Ctrl+V</p>
-        <div class="botones">
-          <label class="boton primario">
-            Elegir foto
-            <input id="archivo" type="file" accept="image/*" hidden>
-          </label>
-          <label class="boton camara">
-            Hacer foto
-            <input id="camara" type="file" accept="image/*" capture="environment" hidden>
-          </label>
+    <!-- ============================================================ Clasificador -->
+    <section id="clasificador" class="clasificador" aria-label="Clasificador">
+      <div id="inicio" class="zona-subida" tabindex="0" role="button" aria-label="Subir una foto de una carta">
+        <div>
+          <p class="zona-titulo">Sube la foto de una carta</p>
+          <p class="zona-sub">Arrástrala, pégala o elige un archivo.</p>
+          <div class="botones">
+            <label class="boton primario">Elegir foto<input id="archivo" type="file" accept="image/*" hidden></label>
+            <label class="boton camara">Hacer foto<input id="camara" type="file" accept="image/*" capture="environment" hidden></label>
+          </div>
         </div>
-      </div>
-      <p id="estado-modelo" class="estado">Cargando el modelo…</p>
-    </section>
-
-    <section id="trabajo" class="trabajo" hidden>
-      <div class="editor">
-        <div class="editor-cabecera">
-          <h2>1 · Marca las esquinas de la carta</h2>
-          <p class="ayuda">
-            Arrastra los cuatro puntos hasta las esquinas de la carta. El punto
-            <span class="punto-ej">1</span> va en la esquina de <strong>arriba a la izquierda</strong>
-            (con la carta derecha).
-          </p>
-        </div>
-        <div id="lienzo-contenedor" class="lienzo-contenedor">
-          <canvas id="lienzo"></canvas>
-        </div>
-        <div class="botones editor-botones">
-          <button id="girar" class="boton" type="button" title="Gira el orden de las esquinas 90°">↻ Girar 90°</button>
-          <button id="completa" class="boton" type="button">Imagen completa</button>
-          <button id="otra" class="boton" type="button">Otra foto</button>
-        </div>
+        <p id="estado-modelo" class="estado">Cargando el modelo…</p>
       </div>
 
-      <aside class="panel">
-        <h2>2 · Resultado</h2>
-        <div class="resultado">
-          <div id="naipe" class="naipe" aria-live="polite">
-            <span class="indice arriba"><b id="naipe-valor">–</b><i id="naipe-palo"></i></span>
-            <span id="naipe-centro" class="centro"></span>
-            <span class="indice abajo"><b id="naipe-valor2">–</b><i id="naipe-palo2"></i></span>
-          </div>
-          <div class="resultado-texto">
-            <p id="nombre" class="nombre">—</p>
-            <p id="detalle" class="detalle"></p>
+      <div id="trabajo" class="trabajo" hidden>
+        <div class="editor">
+          <p class="rotulo">Marca las esquinas de la carta</p>
+          <p class="ayuda">Arrastra los cuatro puntos. El <span class="punto-ej">1</span> va arriba a la izquierda, con la carta derecha.</p>
+          <div id="lienzo-contenedor" class="lienzo-contenedor"><canvas id="lienzo"></canvas></div>
+          <div class="botones">
+            <button id="girar" class="boton" type="button">Girar 90°</button>
+            <button id="completa" class="boton" type="button">Imagen completa</button>
+            <button id="otra" class="boton" type="button">Otra foto</button>
           </div>
         </div>
-
-        <div class="probabilidades">
-          <div>
-            <h3>Valor</h3>
-            <ol id="barras-valor" class="barras"></ol>
+        <div class="panel">
+          <p class="rotulo">Resultado</p>
+          <div class="resultado">
+            <div id="naipe" class="naipe" aria-live="polite">
+              <span class="indice arriba"><b id="naipe-valor">–</b><i id="naipe-palo"></i></span>
+              <span id="naipe-centro" class="centro"></span>
+              <span class="indice abajo"><b id="naipe-valor2">–</b><i id="naipe-palo2"></i></span>
+            </div>
+            <div>
+              <p id="nombre" class="nombre">—</p>
+              <p id="detalle" class="detalle"></p>
+            </div>
           </div>
-          <div>
-            <h3>Palo</h3>
-            <ol id="barras-palo" class="barras"></ol>
+          <div class="probabilidades">
+            <div><p class="rotulo">Valor</p><ol id="barras-valor" class="barras"></ol></div>
+            <div><p class="rotulo">Palo</p><ol id="barras-palo" class="barras"></ol></div>
           </div>
+          <figure class="vista-red">
+            <canvas id="vista" width="224" height="224"></canvas>
+            <figcaption>Entrada de la red, 224 × 224</figcaption>
+          </figure>
+          <a class="ir-explicacion" href="#paso-1">Recorrido paso a paso ↓</a>
         </div>
-
-        <figure class="vista-red">
-          <canvas id="vista" width="224" height="224"></canvas>
-          <figcaption>Lo que ve la red: la carta enderezada y estirada a 224 × 224, como en el entrenamiento.</figcaption>
-        </figure>
-      </aside>
+      </div>
     </section>
 
-
-    <section id="como" class="como" aria-labelledby="como-titulo">
-      <header class="como-cabecera">
-        <p class="antetitulo">Cómo funciona por dentro</p>
-        <h2 id="como-titulo">El viaje de una imagen por la red</h2>
-        <p class="entradilla">
-          Esto es, paso a paso, lo que hace la red con <strong id="como-fuente">la carta de ejemplo</strong>.
-          No son ilustraciones: todo se calcula ahora mismo con el modelo real. Pasa el ratón por encima de los mapas
-          para ver qué parte de la imagen mira cada neurona.
-        </p>
-      </header>
-
+    <!-- ============================================================ Índice -->
+    <nav class="indice-pasos" aria-label="Contenido">
+      <div class="indice-cols">
+        <div>
+          <p class="rotulo">I · Inferencia</p>
+          <ol>
+            <li><a href="#paso-1">Entrada y normalización</a></li>
+            <li><a href="#paso-2">Convolución</a></li>
+            <li><a href="#paso-3">BatchNorm</a></li>
+            <li><a href="#paso-4">ReLU y <i>max pooling</i></a></li>
+            <li><a href="#paso-5">Profundidad y campo receptivo</a></li>
+            <li><a href="#paso-6">Dropout</a></li>
+            <li><a href="#paso-7">Capa lineal y sigmoide</a></li>
+            <li><a href="#paso-8">Decodificación</a></li>
+          </ol>
+        </div>
+        <div>
+          <p class="rotulo">II · Entrenamiento</p>
+          <ol start="9">
+            <li><a href="#paso-9">Función de pérdida</a></li>
+            <li><a href="#paso-10">Métrica: F1 <i>samples</i></a></li>
+            <li><a href="#paso-11">Experimentos</a></li>
+            <li><a href="#paso-12">Parámetros</a></li>
+          </ol>
+        </div>
+      </div>
       <figure class="arq-fig">
         <div id="arq" class="arq"></div>
-        <figcaption>
-          La arquitectura completa. Cada bloque aplica una convolución, BatchNorm, ReLU y un <em>max pooling</em>
-          de 2×2: el tamaño se reduce a la mitad y el número de canales se duplica. Pulsa un bloque para ir a su paso.
-        </figcaption>
+        <figcaption>Arquitectura del modelo final (memoria, §3.1 y §4.2.4).</figcaption>
       </figure>
+    </nav>
 
-      <article id="paso-entrada" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">1</p>
-          <h3>La imagen son números</h3>
-          <p>
-            Para la red, una foto en color de 224 × 224 píxeles son tres tablas de números, una por canal
-            (rojo, verde y azul), con valores entre 0 y 255. En total, 150.528 números.
-          </p>
-          <p>
-            Antes de entrar se normalizan: a cada canal se le resta su media y se divide por su desviación
-            típica, calculadas en las imágenes de entrenamiento. Así todos los valores quedan en una escala
-            parecida, alrededor de 0, y el entrenamiento es más estable.
-          </p>
-          <dl class="datos">
-            <dt>Media (R · G · B)</dt><dd id="p1-mu"></dd>
-            <dt>Desv. típica</dt><dd id="p1-sigma"></dd>
-          </dl>
-        </div>
-        <div class="paso-visual">
-          <div class="canales">
-            <figure><canvas id="p1-entrada" width="224" height="224"></canvas><figcaption>Entrada</figcaption></figure>
-            <span class="igual" aria-hidden="true">=</span>
-            <figure><canvas id="p1-r" class="sondeable" width="224" height="224"></canvas><figcaption>Rojo</figcaption></figure>
-            <figure><canvas id="p1-g" class="sondeable" width="224" height="224"></canvas><figcaption>Verde</figcaption></figure>
-            <figure><canvas id="p1-b" class="sondeable" width="224" height="224"></canvas><figcaption>Azul</figcaption></figure>
-          </div>
-        </div>
-      </article>
+    <h2 class="parte">I · Inferencia</h2>
 
-      <article id="paso-filtros" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">2</p>
-          <h3>Convolución: buscar patrones</h3>
-          <p>
-            La primera capa tiene 6 <strong>filtros</strong> de 7 × 7 píxeles. Cada filtro se desliza por toda la
-            imagen y, en cada posición, multiplica sus pesos por los píxeles que tiene debajo y lo suma todo.
-            El resultado es un <strong>mapa de activación</strong>: alto donde la imagen se parece al patrón del filtro.
-          </p>
-          <p>
-            Los filtros no se programan a mano: sus 882 pesos se aprenden durante el entrenamiento. Arriba los ves
-            como imágenes; abajo, lo que produce cada uno con esta carta.
-          </p>
+    <!-- ============================================================ 1 -->
+    <article id="paso-1" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">1</span>
+        <h3>Entrada y normalización</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §4.1</a>
+      </header>
+      <p class="estado-tensor"><span>Tensor 3 × 224 × 224</span><span>150.528 valores</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>Cada canal se estandariza con la media y la desviación típica del conjunto de entrenamiento:</p>
+          <div class="ecuacion" data-tex="x'_{c,i,j} = \dfrac{x_{c,i,j}/255 - \mu_c}{\sigma_c}" data-num="1"></div>
+          <p class="nota">Así las entradas quedan centradas en 0 y con una escala parecida en los tres canales.</p>
         </div>
-        <div class="paso-visual">
-          <div class="filtros-fila">
-            <span class="rotulo">Filtros aprendidos</span>
-            <div id="p2-filtros" class="filtros"></div>
-          </div>
-          <div class="conv-demo">
-            <figure class="entrada-demo">
-              <canvas id="p2-entrada" width="224" height="224"></canvas>
-              <figcaption>El filtro solo mira el recuadro</figcaption>
-            </figure>
-            <div id="p2-mapas" class="mapas-6"></div>
-          </div>
-          <p class="leyenda"><span class="escala seq"></span> activación baja → alta (cada mapa en su escala)</p>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <table class="datos-tabla">
+            <tr><th></th><th>R</th><th>G</th><th>B</th></tr>
+            <tr><td>μ<sub>c</sub></td><td id="p1-mu-0"></td><td id="p1-mu-1"></td><td id="p1-mu-2"></td></tr>
+            <tr><td>σ<sub>c</sub></td><td id="p1-s-0"></td><td id="p1-s-1"></td><td id="p1-s-2"></td></tr>
+          </table>
+          <p class="col-etq">Con tu imagen · píxel <span id="p1-pos"></span></p>
+          <div id="p1-calc" class="calculo"></div>
         </div>
-      </article>
+      </div>
+      <div class="visual canales">
+        <figure><canvas id="p1-entrada" width="224" height="224"></canvas><figcaption>Entrada</figcaption></figure>
+        <figure><canvas id="p1-r" class="sondeable" width="224" height="224"></canvas><figcaption>Canal R</figcaption></figure>
+        <figure><canvas id="p1-g" class="sondeable" width="224" height="224"></canvas><figcaption>Canal G</figcaption></figure>
+        <figure><canvas id="p1-b" class="sondeable" width="224" height="224"></canvas><figcaption>Canal B</figcaption></figure>
+      </div>
+    </article>
 
-      <article id="paso-relu" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">3</p>
-          <h3>ReLU y <em>max pooling</em></h3>
-          <p>
-            <strong>ReLU</strong> deja los valores positivos y convierte los negativos en 0: la neurona
-            "se enciende" solo si encuentra su patrón. Sin esta no linealidad, apilar capas sería equivalente a
-            tener una sola.
-          </p>
-          <p>
-            El <strong><em>max pooling</em></strong> divide el mapa en grupos de 2 × 2 y se queda con el máximo de cada uno.
-            Reduce el tamaño a la mitad y hace que la red tolere pequeños desplazamientos del patrón.
-          </p>
-          <figure class="recorte-fig">
-            <canvas id="p3-recorte" width="160" height="160"></canvas>
-            <figcaption id="p3-texto"></figcaption>
+    <!-- ============================================================ 2 -->
+    <article id="paso-2" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">2</span>
+        <h3>Convolución</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §3.1</a>
+      </header>
+      <p class="estado-tensor"><span>3 × 224 × 224 → 6 × 224 × 224</span><span>6 filtros de 3 × 7 × 7</span><span>Campo receptivo 7 px</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>Cada filtro recorre la entrada y en cada posición calcula una suma ponderada de la ventana que tiene debajo:</p>
+          <div class="ecuacion" data-tex="y_{o,i,j} = b_o + \sum_{c=1}^{C_{in}} \sum_{u=0}^{k-1} \sum_{v=0}^{k-1} w_{o,c,u,v}\; x_{c,\,i+u-p,\,j+v-p}" data-num="2"></div>
+          <div class="ecuacion" data-tex="\begin{aligned} H_{out} &= \left\lfloor \dfrac{H + 2p - k}{s} \right\rfloor + 1 \\ \#\text{param} &= k^2\, C_{in}\, C_{out} + C_{out} \end{aligned}" data-num="3"></div>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo · bloque 1</p>
+          <div class="calculo" data-tex="H_{out} = \left\lfloor \dfrac{224 + 2\cdot 3 - 7}{1} \right\rfloor + 1 = 224"></div>
+          <div class="calculo" data-tex="\#\text{param} = 7^2 \cdot 3 \cdot 6 = 882 \quad (\text{sin } b_o \text{: ver paso 3})"></div>
+          <p class="nota">Primera convolución de 7 × 7 para ver más contexto desde el principio: con solo 3 canales de entrada cuesta menos de 900 parámetros. Con <i>padding</i> p = (k − 1)/2 el tamaño se mantiene.</p>
+          <p class="col-etq">Con tu imagen · filtro <span id="p2-f"></span>, posición <span id="p2-pos"></span></p>
+          <div id="p2-calc" class="calculo"></div>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="filtros-fila">
+          <span class="rotulo">Filtros aprendidos (w, en color)</span>
+          <div id="p2-filtros" class="filtros"></div>
+        </div>
+        <div class="conv-demo">
+          <figure class="entrada-demo">
+            <canvas id="p2-entrada" width="224" height="224"></canvas>
+            <figcaption>Ventana de 7 × 7 de la suma (2)</figcaption>
           </figure>
-        </div>
-        <div class="paso-visual">
-          <div class="relu-pool">
-            <figure><div id="p3-antes" class="rejilla"></div><figcaption>Tras la convolución</figcaption></figure>
-            <span class="flecha-paso" aria-hidden="true">ReLU<br>→</span>
-            <figure><div id="p3-relu" class="rejilla"></div><figcaption>Negativos a 0</figcaption></figure>
-            <span class="flecha-paso" aria-hidden="true">Pool<br>→</span>
-            <figure><div id="p3-pool" class="rejilla"></div><figcaption>Máximo de cada 2×2</figcaption></figure>
+          <div>
+            <div id="p2-mapas" class="mapas-6"></div>
+            <p class="leyenda"><span class="escala seq"></span><span>Mapas tras ReLU, cada uno en su escala</span></p>
           </div>
-          <p class="leyenda"><span class="escala div"></span> negativo · 0 · positivo</p>
         </div>
-      </article>
+      </div>
+    </article>
 
-      <article id="paso-bloques" class="paso ancho">
-        <div class="paso-texto">
-          <p class="num-paso">4</p>
-          <h3>Capa a capa, patrones más grandes</h3>
-          <p>
-            Cada bloque repite lo mismo sobre la salida del anterior. Como los mapas son cada vez más pequeños,
-            cada neurona ve una zona mayor de la imagen original: su <strong>campo receptivo</strong>. Las primeras
-            capas detectan bordes y manchas de color; las últimas responden a partes enteras de la carta, como
-            los números de las esquinas o la forma de los palos.
-          </p>
-          <p id="p4-resumen" class="nota-chica"></p>
+    <!-- ============================================================ 3 -->
+    <article id="paso-3" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">3</span>
+        <h3>BatchNorm</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §4.2.4</a>
+      </header>
+      <p class="estado-tensor"><span>6 × 224 × 224 → 6 × 224 × 224</span><span>2 parámetros (γ, β) por canal</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>En <b>entrenamiento</b>, cada canal se normaliza con la media y la varianza del <i>batch</i> y se reescala con dos parámetros aprendidos:</p>
+          <div class="ecuacion" data-tex="\hat y = \dfrac{y - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}}, \qquad \mathrm{BN}(y) = \gamma\,\hat y + \beta" data-num="4"></div>
+          <p>En <b>evaluación</b> se usan en su lugar las medias móviles μ y σ² acumuladas durante el entrenamiento. Entonces BN es una función afín fija y se puede <b>plegar</b> en la convolución:</p>
+          <div class="ecuacion" data-tex="w' = \dfrac{\gamma}{\sqrt{\sigma^2+\varepsilon}}\, w, \qquad b' = \beta - \dfrac{\gamma\,\mu}{\sqrt{\sigma^2+\varepsilon}}" data-num="5"></div>
         </div>
-        <div class="paso-visual">
-          <div id="p4-tabs" class="pestanas" role="tablist" aria-label="Bloque"></div>
-          <div class="bloques-demo">
-            <figure class="entrada-demo">
-              <canvas id="p4-entrada" width="224" height="224"></canvas>
-              <figcaption>Zona que ve la neurona bajo el ratón</figcaption>
-            </figure>
-            <div id="p4-mapas" class="mapas-grid"></div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo · bloque 1, canal <span id="p3-c"></span></p>
+          <table class="datos-tabla">
+            <tr><td>γ</td><td id="p3-gamma"></td><td>β</td><td id="p3-beta"></td></tr>
+            <tr><td>μ</td><td id="p3-mu"></td><td>σ²</td><td id="p3-var"></td></tr>
+          </table>
+          <p class="nota">Las convoluciones no llevan sesgo (<code>bias=False</code>): β cumple esa función.</p>
+          <p class="col-etq">Con tu imagen</p>
+          <div id="p3-calc" class="calculo"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============================================================ 4 -->
+    <article id="paso-4" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">4</span>
+        <h3>ReLU y <i>max pooling</i></h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §3.1</a>
+      </header>
+      <p class="estado-tensor"><span>6 × 224 × 224 → 6 × 112 × 112</span><span>Sin parámetros</span><span>Campo receptivo 8 px</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <div class="ecuacion" data-tex="\mathrm{ReLU}(z) = \max(0, z)" data-num="6"></div>
+          <div class="ecuacion" data-tex="m_{c,i,j} = \max_{0 \le u,v < 2}\; a_{c,\,2i+u,\,2j+v}" data-num="7"></div>
+          <p class="nota">ReLU introduce la no linealidad: sin ella, cinco capas lineales equivaldrían a una. El <i>pooling</i> 2 × 2 con <i>stride</i> 2 reduce el tamaño a la mitad.</p>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Cada bloque aplica Conv → BN → ReLU → MaxPool: la resolución se divide entre 2 y los canales se duplican. El <i>max pooling</i> da cierta invariancia a pequeñas traslaciones, útil porque los símbolos no están siempre en la misma posición.</p>
+          <p class="col-etq">Con tu imagen</p>
+          <p id="p4-texto" class="nota"></p>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="relu-pool">
+          <figure><canvas id="p4-recorte" width="160" height="160"></canvas><figcaption>Imagen, 8 × 8 px</figcaption></figure>
+          <span class="flecha-paso" aria-hidden="true">(2)+(5)</span>
+          <figure><div id="p4-antes" class="rejilla"></div><figcaption>Tras convolución y BN</figcaption></figure>
+          <span class="flecha-paso" aria-hidden="true">(6)</span>
+          <figure><div id="p4-relu" class="rejilla"></div><figcaption>Tras ReLU</figcaption></figure>
+          <span class="flecha-paso" aria-hidden="true">(7)</span>
+          <figure><div id="p4-pool" class="rejilla"></div><figcaption>Tras <i>max pooling</i></figcaption></figure>
+        </div>
+        <p class="leyenda"><span class="escala div"></span>negativo · 0 · positivo</p>
+      </div>
+    </article>
+
+    <!-- ============================================================ 5 -->
+    <article id="paso-5" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">5</span>
+        <h3>Profundidad y campo receptivo</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §3.1, tabla 6</a>
+      </header>
+      <p class="estado-tensor" id="p5-estado"></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>El campo receptivo r es el lado de la zona de la entrada que influye en una neurona. Se calcula capa a capa con el salto acumulado j [Araujo et al., 2019]:</p>
+          <div class="ecuacion" data-tex="r_\ell = r_{\ell-1} + (k_\ell - 1)\, j_{\ell-1}, \qquad j_\ell = j_{\ell-1}\, s_\ell, \qquad r_0 = j_0 = 1" data-num="8"></div>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <table class="datos-tabla rf-tabla">
+            <thead><tr><th>Capa</th><th>k</th><th>s</th><th>j</th><th>r</th></tr></thead>
+            <tbody id="p5-tabla"></tbody>
+          </table>
+          <p class="nota">Con 5 bloques, una neurona final ve 98 × 98 px. Con 4 bloques la capa lineal tendría 169.362 parámetros, el 92 % de la red; por eso se eligieron 5.</p>
+        </div>
+      </div>
+      <div class="visual">
+        <div id="p5-tabs" class="pestanas" role="tablist" aria-label="Bloque"></div>
+        <div class="bloques-demo">
+          <figure class="entrada-demo">
+            <canvas id="p5-entrada" width="224" height="224"></canvas>
+            <figcaption>Campo receptivo</figcaption>
+          </figure>
+          <div>
+            <div id="p5-mapas" class="mapas-grid"></div>
+            <p class="leyenda"><span class="escala seq"></span><span>Activación tras el <i>pooling</i>, de más a menos activo</span></p>
           </div>
-          <p class="leyenda"><span class="escala seq"></span> activación baja → alta (cada mapa en su escala; ordenados de más a menos activos)</p>
         </div>
-      </article>
+      </div>
+    </article>
 
-      <article id="paso-rf" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">5</p>
-          <h3>Cuánto ve cada neurona</h3>
-          <p>
-            El campo receptivo crece de 8 a 98 píxeles a lo largo de los cinco bloques. Una neurona del último bloque
-            ya abarca casi media carta, y la capa lineal, que conecta con todas, ve la imagen entera.
-          </p>
-          <p class="nota-chica">Calculado con r<sub>ℓ</sub> = r<sub>ℓ−1</sub> + (k<sub>ℓ</sub> − 1)·j<sub>ℓ−1</sub>, donde k es el tamaño del filtro y j el salto acumulado.</p>
+    <!-- ============================================================ 6 -->
+    <article id="paso-6" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">6</span>
+        <h3>Dropout</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §4.2.4</a>
+      </header>
+      <p class="estado-tensor"><span>96 × 7 × 7 → vector de 4.704</span><span>p = 0,5</span><span>Sin parámetros</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>En entrenamiento, cada activación se anula con probabilidad p y las que quedan se escalan (<i>inverted dropout</i>) para conservar la media:</p>
+          <div class="ecuacion" data-tex="\begin{aligned} \tilde x_i &= \dfrac{m_i}{1-p}\, x_i, \qquad m_i \sim \mathrm{Bernoulli}(1-p) \\ \mathbb{E}[\tilde x_i] &= \dfrac{(1-p)\,x_i}{1-p} = x_i \end{aligned}" data-num="9"></div>
+          <p>En evaluación no hace nada: <span data-tex="\tilde x = x"></span>.</p>
         </div>
-        <div class="paso-visual rf">
-          <canvas id="p4-rf" width="224" height="224"></canvas>
-          <div id="p4-rf-grafico"></div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Se aplica solo antes de la capa lineal, que concentra el 60 % de los parámetros. Va después de todas las BatchNorm porque el escalado de (9) conserva la media pero no la varianza: una BN posterior aprendería en entrenamiento una varianza que en evaluación ya no se da [Li et al., 2019].</p>
+          <p class="col-etq">Con tu imagen</p>
+          <p id="p6-texto" class="nota"></p>
+          <button id="p6-otra" class="boton pequeno" type="button">Otra máscara</button>
         </div>
-      </article>
+      </div>
+      <div class="visual">
+        <div class="dropout-demo">
+          <figure><canvas id="p6-eval" width="672" height="98"></canvas><figcaption>Evaluación</figcaption></figure>
+          <figure><canvas id="p6-train" width="672" height="98"></canvas><figcaption>Entrenamiento</figcaption></figure>
+        </div>
+      </div>
+    </article>
 
-      <article id="paso-logits" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">6</p>
-          <h3>De 4.704 números a 18 respuestas</h3>
-          <p>
-            Los 96 mapas finales de 7 × 7 se <strong>aplanan</strong> en un vector de 4.704 números. Una capa
-            <strong>lineal</strong> los combina con sus pesos para dar 18 valores, llamados <em>logits</em>:
-            14 para el valor (incluido el joker) y 4 para el palo.
-          </p>
-          <p>
-            La <strong>sigmoide</strong> convierte cada logit en una probabilidad entre 0 y 1, de forma independiente:
-            un logit muy positivo da casi 100 %; uno muy negativo, casi 0 %.
-          </p>
+    <!-- ============================================================ 7 -->
+    <article id="paso-7" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">7</span>
+        <h3>Capa lineal y sigmoide</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §2.2 y §3.2</a>
+      </header>
+      <p class="estado-tensor"><span>4.704 → 18</span><span>84.690 parámetros</span><span>Ve la imagen entera</span></p>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <div class="ecuacion" data-tex="z = W x + b, \qquad W \in \mathbb{R}^{18 \times 4704},\; b \in \mathbb{R}^{18}" data-num="10"></div>
+          <div class="ecuacion" data-tex="\hat p_k = \sigma(z_k) = \dfrac{1}{1 + e^{-z_k}}" data-num="11"></div>
+          <p class="nota">Es multietiqueta: cada salida es un problema binario independiente, así que se usa una sigmoide por salida y no una softmax (que obligaría a que las 18 probabilidades sumaran 1).</p>
         </div>
-        <div class="paso-visual dos">
-          <figure><div id="p5-logits"></div><figcaption>Logits (antes de la sigmoide)</figcaption></figure>
-          <figure><div id="p5-sigmoide"></div><figcaption>σ(z) = 1 / (1 + e<sup>−z</sup>)</figcaption></figure>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Las 18 salidas codifican la carta (tabla 2 de la memoria): 0–12 son los valores A…K, 13 es el joker y 14–17 son los palos ♣ ♦ ♥ ♠.</p>
+          <p class="col-etq">Con tu imagen</p>
+          <div id="p7-calc" class="calculo"></div>
         </div>
-      </article>
+      </div>
+      <div class="visual dos">
+        <figure><div id="p7-logits"></div><figcaption>Logits z (10)</figcaption></figure>
+        <figure><div id="p7-sigmoide"></div><figcaption>Probabilidades σ(z) (11)</figcaption></figure>
+      </div>
+    </article>
 
-      <article id="paso-decision" class="paso">
-        <div class="paso-texto">
-          <p class="num-paso">7</p>
-          <h3>La decisión, y por qué</h3>
-          <p>
-            Para que la respuesta sea siempre una carta posible, se elige el valor más probable entre los 14 y el palo
-            más probable entre los 4. Si gana el joker, la carta no lleva palo.
-          </p>
-          <p id="p6-texto"></p>
-          <p class="nota-chica">
-            A la derecha, los mapas del último bloque que más empujan hacia la respuesta: su activación multiplicada
-            por los pesos que la capa lineal les asigna para esa salida.
-          </p>
+    <!-- ============================================================ 8 -->
+    <article id="paso-8" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">8</span>
+        <h3>Decodificación</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §4.2.3</a>
+      </header>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>Lo habitual en multietiqueta es un umbral fijo: <span data-tex="\hat y_k = [\hat p_k \ge 0{,}5]"></span>. Pero puede dar combinaciones imposibles (sin valor, o con dos palos).</p>
         </div>
-        <div class="paso-visual dos">
-          <div><h4 id="p6-valor-titulo">Valor</h4><div id="p6-valor" class="contrib"></div></div>
-          <div><h4 id="p6-palo-titulo">Palo</h4><div id="p6-palo" class="contrib"></div></div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Se elige el mejor de cada grupo (argmax por grupos), lo que impone un valor y un palo por carta:</p>
+          <div class="ecuacion" data-tex="\begin{aligned} v^* &= \textstyle\arg\max_{k \in \{0,\dots,13\}} \hat p_k \\ s^* &= \begin{cases} \text{ninguno} & \text{si } v^* = \text{joker} \\ \arg\max_{k \in \{14,\dots,17\}} \hat p_k & \text{si no} \end{cases} \end{aligned}" data-num="12"></div>
+          <p class="nota">Con umbral, el 10 % de las predicciones del modelo base eran imposibles; con argmax el F1 pasó de 0,9350 a 0,9516.</p>
+          <p class="col-etq">Con tu imagen</p>
+          <p id="p8-texto"></p>
         </div>
-      </article>
+      </div>
+      <div class="visual">
+        <p class="nota">Canales del bloque 5 que más suman al logit ganador: <span data-tex="\textstyle\sum_{i \in \text{canal } c} W_{k,i}\, x_i"></span></p>
+        <div class="dos">
+          <div><p class="rotulo" id="p8-valor-titulo">Valor</p><div id="p8-valor" class="contrib"></div></div>
+          <div><p class="rotulo" id="p8-palo-titulo">Palo</p><div id="p8-palo" class="contrib"></div></div>
+        </div>
+      </div>
+    </article>
 
-      <article class="paso">
-        <div class="paso-texto">
-          <h3>¿Dónde están los 141.024 parámetros?</h3>
-          <p>
-            Las convoluciones reutilizan los mismos pesos en toda la imagen, así que tienen pocos. La capa lineal,
-            que conecta cada uno de los 4.704 números con las 18 salidas, concentra el 60 %. Por eso es la parte
-            más propensa al sobreajuste, y por eso el Dropout se aplica justo antes de ella.
-          </p>
-        </div>
-        <div class="paso-visual"><div id="parametros"></div></div>
-      </article>
-    </section>
+    <h2 class="parte">II · Entrenamiento</h2>
 
-    <section class="notas">
-      <h2>Para que funcione bien</h2>
-      <ul>
-        <li><strong>Marca la carta con precisión.</strong> La red se entrenó con imágenes en las que la carta ocupa toda la foto, así que necesita la carta recortada y derecha.</li>
-        <li><strong>Buena luz y sin reflejos.</strong> Los brillos pueden tapar los números de las esquinas.</li>
-        <li><strong>Sus puntos débiles:</strong> confunde a veces tréboles con picas y corazones con diamantes, y cartas numéricas parecidas (del 3 al 9).</li>
-      </ul>
-      <p>
-        En el conjunto de test (265 imágenes) obtiene un F1 <em>samples</em> de 0,977. Con fotos propias, el resultado
-        depende de lo parecidas que sean a las del dataset de entrenamiento.
-      </p>
+    <!-- ============================================================ 9 -->
+    <article id="paso-9" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">9</span>
+        <h3>Función de pérdida</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §3.2</a>
+      </header>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>Entropía cruzada binaria, media de las 18 salidas:</p>
+          <div class="ecuacion" data-tex="\mathcal{L} = -\dfrac{1}{18}\sum_{k=1}^{18} \Big[\, y_k \log \sigma(z_k) + (1-y_k)\log\big(1-\sigma(z_k)\big) \Big]" data-num="13"></div>
+          <p>Calculada así es inestable: si z = −110, σ(z) ≈ 1,7·10⁻⁴⁸ es 0 en <code>float32</code> y log 0 = −∞. <code>BCELoss</code> lo limita a −100; <code>BCEWithLogitsLoss</code> usa la forma equivalente</p>
+          <div class="ecuacion" data-tex="\ell(z, y) = \max(z, 0) - z\,y + \log\!\left(1 + e^{-|z|}\right)" data-num="14"></div>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">Con tu imagen · carta real</p>
+          <div class="selector">
+            <label>Valor <select id="p9-valor"></select></label>
+            <label>Palo <select id="p9-palo"></select></label>
+          </div>
+          <div id="p9-total" class="calculo"></div>
+        </div>
+      </div>
+      <div class="visual"><div id="p9-grafico"></div></div>
+    </article>
+
+    <!-- ============================================================ 10 -->
+    <article id="paso-10" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">10</span>
+        <h3>Métrica: F1 <i>samples</i></h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §2.3</a>
+      </header>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <p>El F1 por muestra compara el conjunto de etiquetas predichas con el real, y se promedia sobre las N imágenes:</p>
+          <div class="ecuacion" data-tex="F1_i = \dfrac{2\,TP_i}{2\,TP_i + FP_i + FN_i}, \qquad F1_{\text{samples}} = \dfrac{1}{N}\sum_{i=1}^{N} F1_i" data-num="15"></div>
+          <p class="nota"><i>Macro</i> daría el mismo peso al joker que a cada palo; <i>samples</i> mide si se ha recuperado la carta completa, que es el objetivo.</p>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Con argmax siempre se predicen dos etiquetas (una si es joker), así que para una carta normal <span data-tex="F1_i = TP_i/2"></span>: 1 si acierta las dos, 0,5 si acierta una.</p>
+          <table class="datos-tabla">
+            <tr><td>Línea base (validación): carta más frecuente, J ♠</td><td class="num">0,160</td></tr>
+            <tr><td>Línea base (validación): todas las etiquetas activas</td><td class="num">0,198</td></tr>
+            <tr><td>Modelo final, test (3 semillas)</td><td class="num">0,9799 ± 0,0044</td></tr>
+            <tr><td>Modelo de esta web, test (semilla 42)</td><td class="num">0,9774</td></tr>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============================================================ 11 -->
+    <article id="paso-11" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">11</span>
+        <h3>Experimentos</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §4</a>
+      </header>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">Protocolo</p>
+          <p>Cada configuración se entrena con 3 semillas (42, 43, 44) con Adam, lr = 0,001 y <i>batch</i> de 32, y se guarda la época con mejor F1 en validación. Un cambio se acepta si supera a la referencia en más de su variabilidad:</p>
+          <div class="ecuacion" data-tex="\overline{F1}_{\text{nuevo}} > \overline{F1}_{\text{ref}} + s_{\text{ref}}" data-num="16"></div>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">Aumento de datos y <i>oversampling</i></p>
+          <p>En entrenamiento: rotación ±5°, traslación ±3 %, escala 0,95–1,05 y brillo, contraste y saturación ±10 %. Para compensar el joker, cada imagen se muestrea con probabilidad</p>
+          <div class="ecuacion" data-tex="P(i) \propto \dfrac{1}{n_{\text{valor}(i)}}" data-num="17"></div>
+          <p class="nota">Así el joker, con unas 5 veces menos imágenes, aparece tanto como cualquier valor.</p>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="tabla-scroll"><table class="tabla-exp">
+          <thead><tr><th>Modelo</th><th>Cambio</th><th class="num">Parámetros</th><th class="num">Épocas</th><th class="num">F1 validación</th><th>¿Aceptado?</th></tr></thead>
+          <tbody>
+            <tr><td>Base</td><td>Umbral 0,5</td><td class="num">140.838</td><td class="num">20</td><td class="num">0,9350 ± 0,0120</td><td>—</td></tr>
+            <tr><td>+ argmax</td><td>Decodificación por grupos (12)</td><td class="num">140.838</td><td class="num">20</td><td class="num">0,9516 ± 0,0071</td><td>Sí</td></tr>
+            <tr><td>+ BN + Dropout</td><td>Pasos 3 y 6</td><td class="num">141.024</td><td class="num">20</td><td class="num">0,9799 ± 0,0039</td><td>Sí</td></tr>
+            <tr class="final"><td>+ Aug. + Over.</td><td>Aumento de datos y (17)</td><td class="num">141.024</td><td class="num">40</td><td class="num">0,9925 ± 0,0000</td><td>Sí</td></tr>
+          </tbody>
+        </table></div>
+        <p class="nota">Media ± desviación típica del mejor F1 en validación de las tres semillas. La diferencia con test (0,9799) se debe en parte a elegir la mejor de 40 épocas en el mismo conjunto de validación.</p>
+      </div>
+    </article>
+
+    <!-- ============================================================ 12 -->
+    <article id="paso-12" class="paso">
+      <header class="paso-cab">
+        <span class="paso-num">12</span>
+        <h3>Dónde están los parámetros</h3>
+        <a class="ref-memoria" href="memoria.pdf">Memoria §3.1</a>
+      </header>
+      <div class="dos-col">
+        <div class="col-teoria">
+          <p class="col-etq">En los apuntes</p>
+          <div class="ecuacion" data-tex="\begin{aligned} \text{bloque conv.} &= k^2 C_{in} C_{out} + 2\,C_{out} \\ \text{lineal} &= n_{in}\, n_{out} + n_{out} \end{aligned}" data-num="18"></div>
+        </div>
+        <div class="col-modelo">
+          <p class="col-etq">En este modelo</p>
+          <p>Una convolución reutiliza el mismo filtro en toda la imagen, así que tiene pocos pesos. La capa lineal conecta cada una de las 4.704 entradas con las 18 salidas y concentra el 60 % del total: es la más propensa al sobreajuste, y por eso el Dropout va justo antes.</p>
+        </div>
+      </div>
+      <div class="visual"><div id="parametros"></div></div>
+    </article>
+
+    <section class="referencias">
+      <h2>Referencias</h2>
+      <ol>
+        <li>Araujo, A., Norris, W. y Sim, J. (2019). <i>Computing Receptive Fields of Convolutional Neural Networks.</i> Distill. <a href="https://doi.org/10.23915/distill.00021">doi:10.23915/distill.00021</a></li>
+        <li>Li, X., Chen, S., Hu, X. y Yang, J. (2019). <i>Understanding the Disharmony Between Dropout and Batch Normalization by Variance Shift.</i> CVPR, 2682–2690.</li>
+        <li>PyTorch. <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.BCEWithLogitsLoss.html">BCEWithLogitsLoss</a>, <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.BCELoss.html">BCELoss</a>, <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.Dropout.html">Dropout</a>, <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.BatchNorm2d.html">BatchNorm2d</a>.</li>
+        <li>scikit-learn. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html">f1_score</a>.</li>
+        <li>Piosenka, G. <a href="https://www.kaggle.com/datasets/gpiosenka/cards-image-datasetclassification">Cards Image Dataset-Classification</a>. Kaggle.</li>
+      </ol>
+      <p class="nota">Fórmulas con <a href="https://katex.org">KaTeX</a> (MIT).</p>
     </section>
   </main>
 
-  <footer class="pie">
-    <p>
-      Nicolás Graullera Villén, Eduardo Yánez, Qunjie Ye y Diego Herranz ·
-      <a href="memoria.pdf">Memoria (PDF)</a> ·
-      <a href="https://github.com/NicolasGraulleraVillen/CNNs_from_zero">Código en GitHub</a>
-    </p>
-  </footer>
-
+  <script src="vendor/katex/katex.min.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

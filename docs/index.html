@@ -120,7 +120,6 @@
       <p class="estado-tensor"><span>Tensor 3 × 224 × 224</span><span>150.528 valores</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>Cada canal se estandariza con la media y la desviación típica del conjunto de entrenamiento:</p>
           <div class="ecuacion" data-tex="x'_{c,i,j} = \dfrac{x_{c,i,j}/255 - \mu_c}{\sigma_c}" data-num="1"></div>
           <p class="nota">Así las entradas quedan centradas en 0 y con una escala parecida en los tres canales.</p>
@@ -154,7 +153,6 @@
       <p class="estado-tensor"><span>3 × 224 × 224 → 6 × 224 × 224</span><span>6 filtros de 3 × 7 × 7</span><span>Campo receptivo 7 px</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>Cada filtro recorre la entrada y en cada posición calcula una suma ponderada de la ventana que tiene debajo:</p>
           <div class="ecuacion" data-tex="y_{o,i,j} = b_o + \sum_{c=1}^{C_{in}} \sum_{u=0}^{k-1} \sum_{v=0}^{k-1} w_{o,c,u,v}\; x_{c,\,i+u-p,\,j+v-p}" data-num="2"></div>
           <div class="ecuacion" data-tex="\begin{aligned} H_{out} &= \left\lfloor \dfrac{H + 2p - k}{s} \right\rfloor + 1 \\ \#\text{param} &= k^2\, C_{in}\, C_{out} + C_{out} \end{aligned}" data-num="3"></div>
@@ -196,7 +194,6 @@
       <p class="estado-tensor"><span>6 × 224 × 224 → 6 × 224 × 224</span><span>2 parámetros (γ, β) por canal</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>En <b>entrenamiento</b>, cada canal se normaliza con la media y la varianza del <i>batch</i> y se reescala con dos parámetros aprendidos:</p>
           <div class="ecuacion" data-tex="\hat y = \dfrac{y - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}}, \qquad \mathrm{BN}(y) = \gamma\,\hat y + \beta" data-num="4"></div>
           <p>En <b>evaluación</b> se usan en su lugar las medias móviles μ y σ² acumuladas durante el entrenamiento. Entonces BN es una función afín fija y se puede <b>plegar</b> en la convolución:</p>
@@ -225,7 +222,6 @@
       <p class="estado-tensor"><span>6 × 224 × 224 → 6 × 112 × 112</span><span>Sin parámetros</span><span>Campo receptivo 8 px</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <div class="ecuacion" data-tex="\mathrm{ReLU}(z) = \max(0, z)" data-num="6"></div>
           <div class="ecuacion" data-tex="m_{c,i,j} = \max_{0 \le u,v < 2}\; a_{c,\,2i+u,\,2j+v}" data-num="7"></div>
           <p class="nota">ReLU introduce la no linealidad: sin ella, cinco capas lineales equivaldrían a una. El <i>pooling</i> 2 × 2 con <i>stride</i> 2 reduce el tamaño a la mitad.</p>
@@ -261,7 +257,6 @@
       <p class="estado-tensor" id="p5-estado"></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>El campo receptivo r es el lado de la zona de la entrada que influye en una neurona. Se calcula capa a capa con el salto acumulado j [Araujo et al., 2019]:</p>
           <div class="ecuacion" data-tex="r_\ell = r_{\ell-1} + (k_\ell - 1)\, j_{\ell-1}, \qquad j_\ell = j_{\ell-1}\, s_\ell, \qquad r_0 = j_0 = 1" data-num="8"></div>
         </div>
@@ -299,7 +294,6 @@
       <p class="estado-tensor"><span>96 × 7 × 7 → vector de 4.704</span><span>p = 0,5</span><span>Sin parámetros</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>En entrenamiento, cada activación se anula con probabilidad p y las que quedan se escalan (<i>inverted dropout</i>) para conservar la media:</p>
           <div class="ecuacion" data-tex="\begin{aligned} \tilde x_i &= \dfrac{m_i}{1-p}\, x_i, \qquad m_i \sim \mathrm{Bernoulli}(1-p) \\ \mathbb{E}[\tilde x_i] &= \dfrac{(1-p)\,x_i}{1-p} = x_i \end{aligned}" data-num="9"></div>
           <p>En evaluación no hace nada: <span data-tex="\tilde x = x"></span>.</p>
@@ -330,7 +324,6 @@
       <p class="estado-tensor"><span>4.704 → 18</span><span>84.690 parámetros</span><span>Ve la imagen entera</span></p>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <div class="ecuacion" data-tex="z = W x + b, \qquad W \in \mathbb{R}^{18 \times 4704},\; b \in \mathbb{R}^{18}" data-num="10"></div>
           <div class="ecuacion" data-tex="\hat p_k = \sigma(z_k) = \dfrac{1}{1 + e^{-z_k}}" data-num="11"></div>
           <p class="nota">Es multietiqueta: cada salida es un problema binario independiente, así que se usa una sigmoide por salida y no una softmax (que obligaría a que las 18 probabilidades sumaran 1).</p>
@@ -357,7 +350,6 @@
       </header>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>Lo habitual en multietiqueta es un umbral fijo: <span data-tex="\hat y_k = [\hat p_k \ge 0{,}5]"></span>. Pero puede dar combinaciones imposibles (sin valor, o con dos palos).</p>
         </div>
         <div class="col-modelo">
@@ -389,7 +381,6 @@
       </header>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>Entropía cruzada binaria, media de las 18 salidas:</p>
           <div class="ecuacion" data-tex="\mathcal{L} = -\dfrac{1}{18}\sum_{k=1}^{18} \Big[\, y_k \log \sigma(z_k) + (1-y_k)\log\big(1-\sigma(z_k)\big) \Big]" data-num="13"></div>
           <p>Calculada así es inestable: si z = −110, σ(z) ≈ 1,7·10⁻⁴⁸ es 0 en <code>float32</code> y log 0 = −∞. <code>BCELoss</code> lo limita a −100; <code>BCEWithLogitsLoss</code> usa la forma equivalente</p>
@@ -416,7 +407,6 @@
       </header>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <p>El F1 por muestra compara el conjunto de etiquetas predichas con el real, y se promedia sobre las N imágenes:</p>
           <div class="ecuacion" data-tex="F1_i = \dfrac{2\,TP_i}{2\,TP_i + FP_i + FN_i}, \qquad F1_{\text{samples}} = \dfrac{1}{N}\sum_{i=1}^{N} F1_i" data-num="15"></div>
           <p class="nota"><i>Macro</i> daría el mismo peso al joker que a cada palo; <i>samples</i> mide si se ha recuperado la carta completa, que es el objetivo.</p>
@@ -477,7 +467,6 @@
       </header>
       <div class="dos-col">
         <div class="col-teoria">
-          <p class="col-etq">En los apuntes</p>
           <div class="ecuacion" data-tex="\begin{aligned} \text{bloque conv.} &= k^2 C_{in} C_{out} + 2\,C_{out} \\ \text{lineal} &= n_{in}\, n_{out} + n_{out} \end{aligned}" data-num="18"></div>
         </div>
         <div class="col-modelo">
